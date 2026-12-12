@@ -179,6 +179,6 @@ main_path.write_text(main, encoding="utf-8")
 assert "g_nearby_ped_buffer[HONOR_PED_SCAN_CAPACITY * 2u + 2u]" in main
 assert "g_nearby_ped_buffer[(uint32_t)i * 2u + 2u]" in main
 assert "gh_get_meta_ped_asset_guids" in main
-assert "gh_is_using_component(g_base, ped, g_mask_hashes[i])" not in main
+assert "gh_is_using_component(g_base, ped, g_mask_hashes[i])" in main
 assert "0x214C320ULL" in offsets and "HASH_GET_META_PED_ASSET_GUIDS" in offsets
 print("Applied mask asset-GUID detection, bandana drawable coverage, and nearby-ped buffer/stride fixes")
