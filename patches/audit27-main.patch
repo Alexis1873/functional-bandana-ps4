@@ -1,0 +1,105 @@
+--- a/src/main.c
++++ b/src/main.c
+@@ -1,6 +1,5 @@
+ #include <stdint.h>
+ #include <string.h>
+-#include <stdio.h>
+ #include <Common.h>
+ #include "offsets.h"
+ #include "plugin_abi.h"
+@@ -14,6 +13,15 @@
+ #include "bounty_policy.h"
+ #include "detour_reloc.h"
+ 
++/* Disable varargs logging in the runtime path; the GoldHEN SDK documents
++ * PRX crashes associated with printf-based logging. */
++#define printf(...) ((void)0)
++
++_Static_assert(sizeof(struct proc_info) == 202u, "GoldHEN proc_info ABI size");
++static uint8_t g_proc_info_storage[256] __attribute__((aligned(16)));
++_Static_assert(sizeof(g_proc_info_storage) >= sizeof(struct proc_info),
++               "proc_info storage too small");
++
+ #ifndef attr_public
+ #define attr_public __attribute__((visibility("default")))
+ #endif
+@@ -159,13 +167,15 @@
+ // Runs inside GET_PLAYER_PED, which RDR2 scripts call on the script thread.
+ // Component checks and global reads/writes therefore stay on the game thread.
+ static void hk_get_player_ped(NativeCtx *ctx) {
++    if (!ctx) return;
+     Detour_Stub(&g_detour, get_player_ped_t, ctx);
+-    if (!ctx || !ctx->ret || !ctx->args || ctx->argc < 1u) return;
++    if (!ctx->ret || !ctx->args || ctx->argc < 1u) return;
+     if ((uint32_t)((uint64_t *)ctx->args)[0] != 0u) return;
+     refresh_mask_state_for_ped(*(int *)ctx->ret, 0);
+ }
+ 
+ static void hk_report_crime(NativeCtx *ctx) {
++    if (!ctx) return;
+     refresh_mask_state_for_event();
+     uint64_t *args = (uint64_t *)ctx->args;
+     uint64_t old_bounty = 0;
+@@ -197,6 +207,7 @@
+ typedef void (*bounty_native_t)(NativeCtx *);
+ 
+ static void hk_add_bounty(NativeCtx *ctx) {
++    if (!ctx) return;
+     refresh_mask_state_for_event();
+     uint64_t *args = (uint64_t *)ctx->args;
+     uint64_t old_amount = 0;
+@@ -214,6 +225,7 @@
+ }
+ 
+ static void hk_set_bounty(NativeCtx *ctx) {
++    if (!ctx) return;
+     refresh_mask_state_for_event();
+     uint64_t *args = (uint64_t *)ctx->args;
+     uint64_t old_amount = 0;
+@@ -326,34 +338,35 @@
+         plugin_shutdown();
+     }
+ 
+-    struct proc_info pi = {0};
+-    int proc_result = sys_sdk_proc_info(&pi);
++    memset(g_proc_info_storage, 0, sizeof(g_proc_info_storage));
++    struct proc_info *pi = (struct proc_info *)g_proc_info_storage;
++    int proc_result = sys_sdk_proc_info(pi);
+     if (proc_result != 0) {
+         printf("[FunctionalBandana] process info failed (%d)\n", proc_result);
+         return -1;
+     }
+-    if (strncmp(pi.titleid, GAME_TITLEID, sizeof(pi.titleid)) != 0) {
++    if (strncmp(pi->titleid, GAME_TITLEID, sizeof(pi->titleid)) != 0) {
+         printf("[FunctionalBandana] wrong title: %.*s\n",
+-               (int)sizeof(pi.titleid), pi.titleid);
++               (int)sizeof(pi->titleid), pi->titleid);
+         return -2;
+     }
+-    if (strncmp(pi.version, GAME_VERSION, sizeof(pi.version)) != 0 &&
+-        strncmp(pi.version, GAME_VERSION_SFO, sizeof(pi.version)) != 0) {
++    if (strncmp(pi->version, GAME_VERSION, sizeof(pi->version)) != 0 &&
++        strncmp(pi->version, GAME_VERSION_SFO, sizeof(pi->version)) != 0) {
+         printf("[FunctionalBandana] unsupported game version: %.*s\n",
+-               (int)sizeof(pi.version), pi.version);
++               (int)sizeof(pi->version), pi->version);
+         return -3;
+     }
+-    if (pi.base_address == 0) {
++    if (pi->base_address == 0) {
+         printf("[FunctionalBandana] game base address is null\n");
+         return -4;
+     }
+-    if (pi.base_address > UINT64_MAX - (OFF_SET_BOUNTY + 16u)) return -5;
+-    if (!verify_native_entrypoints(pi.base_address)) {
++    if (pi->base_address > UINT64_MAX - (OFF_GET_PLAYER_PED + 16u)) return -5;
++    if (!verify_native_entrypoints(pi->base_address)) {
+         printf("[FunctionalBandana] EBOOT native signature mismatch; hooks refused\n");
+         return -6;
+     }
+ 
+-    g_base = pi.base_address;
++    g_base = pi->base_address;
+     // Precompute hashes before installing the hook so no lazy initialization
+     // or mutable shared state is needed from inside the game callback.
+     init_mask_hashes();
