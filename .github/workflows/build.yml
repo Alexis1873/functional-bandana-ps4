@@ -1,4 +1,4 @@
-name: Build Functional Bandana PS4 crash isolation PRX
+name: Build Functional Bandana PS4 single-hook isolation PRX
 on:
   push:
     branches: [main]
@@ -52,12 +52,17 @@ jobs:
           p = Path("src/main.c")
           s = p.read_text()
           old = "    return plugin_init();\n}\n\nint32_t attr_public plugin_unload"
-          new = "    /* Crash isolation build: keep plugin loading inert; install no game hooks. */\n    (void)plugin_init;\n    return 0;\n}\n\nint32_t attr_public plugin_unload"
+          new = "    return plugin_init();\n}\n\nint32_t attr_public plugin_unload"
           if old not in s:
               raise SystemExit("plugin_load replacement anchor not found")
-          p.write_text(s.replace(old, new, 1))
+          s = s.replace(old, new, 1)
+          anchor = "    g_player_hooked = 1;\n"
+          if anchor not in s:
+              raise SystemExit("GET_PLAYER_PED hook anchor not found")
+          s = s.replace(anchor, anchor + "    printf(\"[FunctionalBandana] SINGLE-HOOK DIAGNOSTIC: stopping after GET_PLAYER_PED\\n\");\n    return 0;\n", 1)
+          p.write_text(s)
           PY
-          echo "=== INERT DIAGNOSTIC SOURCE ==="
+          echo "=== GET_PLAYER_PED SINGLE-HOOK DIAGNOSTIC SOURCE ==="
           grep -n -A8 "plugin_load" src/main.c
           echo "=== SOURCE MAIN.C ==="
           sed -n "1,320p" src/main.c
@@ -87,6 +92,6 @@ jobs:
           sha256sum functional_bandana.prx
       - uses: actions/upload-artifact@v4
         with:
-          name: functional-bandana-inert-diagnostic
+          name: functional-bandana-get-player-ped-diagnostic
           path: ${{ runner.temp }}/functional_bandana/functional_bandana.prx
           if-no-files-found: error
