@@ -55,11 +55,13 @@ jobs:
           pos = s.find(anchor)
           if pos < 0:
               raise SystemExit("plugin_init function not found")
-          probe = "    int proc_result = sys_sdk_version();"
-          if s.count(probe) != 1:
-              raise SystemExit("expected exactly one proc_info probe site")
-          s = s.replace(probe, probe + chr(10) + "    return 0;", 1)
-          p.write_text(s)
+          lines = s.splitlines()
+          hits = [i for i, line in enumerate(lines) if "sys_sdk_proc_info(" in line]
+          if len(hits) != 1:
+              raise SystemExit(f"expected one proc_info call, found {len(hits)}")
+          lines[hits[0]] = "    int proc_result = sys_sdk_version();"
+          lines.insert(hits[0] + 1, "    return 0;")
+          p.write_text("\n".join(lines) + "\n")
           PY
           echo "=== SDK VERSION SYSCALL DIAGNOSTIC SOURCE ==="
           grep -n -A8 "plugin_load" src/main.c
