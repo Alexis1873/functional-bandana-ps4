@@ -37,7 +37,7 @@ rep(
     """            volatile uint64_t *honor_slot =
                 get_story_honor_slot(GLOBAL_HONOR_VALUE);
             if (!honor_slot) {
-                printf("[FunctionalBandana] DIAG honor rollback skipped: global slot unavailable\\\\n");
+                printf("[FunctionalBandana] DIAG honor rollback skipped: global slot unavailable\\n");
                 g_honor_global_active = 0;
                 return;
             }
