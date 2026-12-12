@@ -1,4 +1,4 @@
-name: Build Functional Bandana PS4 SDK-version syscall diagnostic PRX
+name: Build Functional Bandana PS4 aligned proc-info diagnostic PRX
 on:
   push:
     branches: [main]
@@ -51,10 +51,14 @@ jobs:
           from pathlib import Path
           p = Path("src/main.c")
           lines = p.read_text().splitlines()
+          decls = [i for i, line in enumerate(lines) if "struct proc_info pi;" in line]
+          if len(decls) != 1:
+              raise SystemExit(f"expected one local proc_info declaration, found {len(decls)}")
+          lines[decls[0]] = "    static struct proc_info pi __attribute__((aligned(16)));"
           hits = [i for i, line in enumerate(lines) if "sys_sdk_proc_info(" in line]
           if len(hits) != 1:
               raise SystemExit(f"expected one proc_info call, found {len(hits)}")
-          lines[hits[0]] = "    uint32_t proc_result = sys_sdk_version();"
+          lines[hits[0]] = "    int proc_result = sys_sdk_proc_info(&pi);"
           lines.insert(hits[0] + 1, "    return 0;")
           p.write_text("\n".join(lines) + "\n")
           PY
@@ -71,6 +75,6 @@ jobs:
           sha256sum functional_bandana.prx
       - uses: actions/upload-artifact@v4
         with:
-          name: functional-bandana-sdk-version-syscall
+          name: functional-bandana-aligned-proc-info
           path: ${{ runner.temp }}/functional_bandana/functional_bandana.prx
           if-no-files-found: error
