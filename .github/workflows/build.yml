@@ -47,6 +47,10 @@ jobs:
         shell: bash
         run: |
           set -euxo pipefail
+          echo "=== SOURCE MAIN.C ==="
+          sed -n "1,320p" src/main.c
+          echo "=== SOURCE HASH ==="
+          sha256sum src/main.c
           make clean
           echo "=== BUILD DIRECTORY ==="
           pwd
