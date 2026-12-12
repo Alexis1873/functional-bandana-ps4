@@ -14,7 +14,7 @@ def rep(old, new, label):
         raise SystemExit(f"{label}: expected exactly one occurrence, got {n}")
     s = s.replace(old, new, 1)
 
-rep("static Detour g_add_bounty_detour;\nstatic Detour g_set_bounty_detour;\n", "", "remove generic bounty detours")
+rep("#include <stdint.h>\n", "#include <stdint.h>\n#include <unistd.h>\n", "include page-size API")\n\nrep("static Detour g_add_bounty_detour;\nstatic Detour g_set_bounty_detour;\n", "", "remove generic bounty detours")
 rep("static DetourRelocBackup g_add_bounty_backup;\nstatic DetourRelocBackup g_set_bounty_backup;\n", "", "remove bounty relocation backups")
 rep(
     "static int g_set_bounty_hooked = 0;\n",
@@ -40,6 +40,40 @@ static void write_absolute_jump64(uint8_t *destination, uint64_t target) {
     static const uint8_t opcode[6] = { 0xFFu, 0x25u, 0u, 0u, 0u, 0u };
     memcpy(destination, opcode, sizeof(opcode));
     memcpy(destination + sizeof(opcode), &target, sizeof(target));
+}
+
+/* mprotect works on page-granular ranges. Query Orbis instead of assuming
+   a fixed page size from ELF segment alignment. */
+static int protect_code_range(uint64_t address, size_t length, int protection,
+                              const char *label, const char *operation) {
+    const long page_size_long = getpagesize();
+    if (page_size_long <= 0 || length == 0u) {
+        printf("[FunctionalBandana] %s mprotect %s invalid page size/length (%ld/%llu)\n",
+               label, operation, page_size_long, (unsigned long long)length);
+        return -1;
+    }
+    const uint64_t page_size = (uint64_t)page_size_long;
+    if ((page_size & (page_size - 1u)) != 0u ||
+        address > UINT64_MAX - (uint64_t)length) {
+        printf("[FunctionalBandana] %s mprotect %s invalid range\n", label, operation);
+        return -1;
+    }
+    const uint64_t page_mask = page_size - 1u;
+    const uint64_t page_start = address & ~page_mask;
+    const uint64_t raw_end = address + (uint64_t)length;
+    if (raw_end > UINT64_MAX - page_mask) {
+        printf("[FunctionalBandana] %s mprotect %s range overflow\n", label, operation);
+        return -1;
+    }
+    const uint64_t page_end = (raw_end + page_mask) & ~page_mask;
+    const size_t protect_size = (size_t)(page_end - page_start);
+    const int result = sceKernelMprotect((const void *)(uintptr_t)page_start,
+                                         protect_size, protection);
+    printf("[FunctionalBandana] DIAG %s mprotect %s page=%llu addr=%016llX size=%llu result=%d\n",
+           label, operation, (unsigned long long)page_size,
+           (unsigned long long)page_start,
+           (unsigned long long)protect_size, result);
+    return result;
 }
 
 static int install_inline_bounty_hook(InlineBountyHook *state,
@@ -102,10 +136,9 @@ static int install_inline_bounty_hook(InlineBountyHook *state,
     uint8_t patch[BOUNTY_PROLOGUE_SIZE];
     memset(patch, 0x90, sizeof(patch));
     write_absolute_jump64(patch, (uint64_t)(uintptr_t)hook);
-    const int protect_result = sceKernelMprotect((void *)(uintptr_t)function,
-                                                 BOUNTY_PROLOGUE_SIZE,
-                                                 VM_PROT_ALL);
-    if (protect_result < 0) {
+    const int protect_result = protect_code_range(
+        function, BOUNTY_PROLOGUE_SIZE, VM_PROT_ALL, label, "install-RWX");
+    if (protect_result != 0) {
         (void)sceKernelMunmap(thunk, BOUNTY_THUNK_MAP_SIZE);
         printf("[FunctionalBandana] %s inline hook mprotect failed (%d)\n",
                label, protect_result);
@@ -120,6 +153,12 @@ static int install_inline_bounty_hook(InlineBountyHook *state,
     memcpy((void *)(uintptr_t)function, patch, sizeof(patch));
     __builtin___clear_cache((char *)(uintptr_t)function,
                             (char *)(uintptr_t)(function + sizeof(patch)));
+    const int exec_result = protect_code_range(
+        function, BOUNTY_PROLOGUE_SIZE, VM_PROT_READ | VM_PROT_EXEC,
+        label, "restore-RX");
+    if (exec_result != 0)
+        printf("[FunctionalBandana] %s inline hook warning: RX protection restore failed (%d)\n",
+               label, exec_result);
     printf("[FunctionalBandana] %s inline hook active target=%016llX thunk=%p\n",
            label, (unsigned long long)rip_target, thunk);
     return 1;
@@ -128,9 +167,10 @@ static int install_inline_bounty_hook(InlineBountyHook *state,
 static int remove_inline_bounty_hook(InlineBountyHook *state,
                                      const char *label) {
     if (!state || !state->installed) return 1;
-    const int protect_result = sceKernelMprotect(
-        (void *)(uintptr_t)state->function, BOUNTY_PROLOGUE_SIZE, VM_PROT_ALL);
-    if (protect_result < 0) {
+    const int protect_result = protect_code_range(
+        state->function, BOUNTY_PROLOGUE_SIZE, VM_PROT_ALL,
+        label, "restore-original-RWX");
+    if (protect_result != 0) {
         printf("[FunctionalBandana] %s inline hook restore mprotect failed (%d)\n",
                label, protect_result);
         return 0;
@@ -139,6 +179,12 @@ static int remove_inline_bounty_hook(InlineBountyHook *state,
            state->original_bytes, BOUNTY_PROLOGUE_SIZE);
     __builtin___clear_cache((char *)(uintptr_t)state->function,
                             (char *)(uintptr_t)(state->function + BOUNTY_PROLOGUE_SIZE));
+    const int exec_result = protect_code_range(
+        state->function, BOUNTY_PROLOGUE_SIZE, VM_PROT_READ | VM_PROT_EXEC,
+        label, "restore-original-RX");
+    if (exec_result != 0)
+        printf("[FunctionalBandana] %s restore warning: RX protection restore failed (%d)\n",
+               label, exec_result);
     if (state->original_thunk)
         (void)sceKernelMunmap(state->original_thunk, BOUNTY_THUNK_MAP_SIZE);
     memset(state, 0, sizeof(*state));
@@ -215,7 +261,8 @@ for required in (
     "remove_inline_bounty_hook(",
     "g_add_bounty_inline.original_thunk",
     "g_set_bounty_inline.original_thunk",
-    "write_absolute_jump64(thunk_code + cursor, function + BOUNTY_PROLOGUE_SIZE)"
+    "write_absolute_jump64(thunk_code + cursor, function + BOUNTY_PROLOGUE_SIZE)",
+    "protect_code_range(", "getpagesize()", "restore-RX"
 ):
     if required not in s:
         raise SystemExit("verification failed: " + required)
