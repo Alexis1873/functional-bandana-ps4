@@ -77,12 +77,6 @@ static volatile int32_t *get_story_honor_slot(uint32_t global_id) {
     return (volatile int32_t *)slot; /* low dword of the VM's 8-byte slot */
 }
 
-static int32_t get_story_honor_limit(void) {
-    volatile int32_t *unlock = get_story_honor_slot(GLOBAL_HONOR_RANGE_FLAG);
-    if (!unlock) return 240;
-    return ((*unlock & (1 << 6)) != 0) ? 320 : 240;
-}
-
 static void write_honor_current_stat(int32_t value) {
     uint64_t stat_id[2] __attribute__((aligned(16))) = {
         HASH_HONOR_CURRENT, 0u
