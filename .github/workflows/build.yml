@@ -1,28 +1,68 @@
-name: Source audit export (no PRX build)
-on:
+name: Build Functional Bandana PS4
+"on":
   push:
     branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
-  export-source:
+  build:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - name: Reassemble and validate source archive
+      - name: Reassemble source bundle and apply reviewed patch
         run: |
           set -euxo pipefail
-          cat source.bundle.part* | base64 --decode > "$RUNNER_TEMP/functional_bandana_core.zip"
-          unzip -t "$RUNNER_TEMP/functional_bandana_core.zip"
-          mkdir -p "$RUNNER_TEMP/source"
-          unzip -q "$RUNNER_TEMP/functional_bandana_core.zip" -d "$RUNNER_TEMP/source"
-          echo "=== SOURCE FILES ==="
-          find "$RUNNER_TEMP/source" -type f -print
-          echo "=== SOURCE HASHES ==="
-          find "$RUNNER_TEMP/source" -type f -print0 | sort -z | xargs -0 sha256sum
+          cat source.bundle.part* | base64 --decode > "$RUNNER_TEMP/functional_bandana_source.zip"
+          unzip -t "$RUNNER_TEMP/functional_bandana_source.zip"
+          mkdir -p "$RUNNER_TEMP/functional_bandana"
+          unzip -q "$RUNNER_TEMP/functional_bandana_source.zip" -d "$RUNNER_TEMP/functional_bandana"
+          patch --dry-run -p1 -d "$RUNNER_TEMP/functional_bandana" < patches/audit27-main.patch
+          patch -p1 -d "$RUNNER_TEMP/functional_bandana" < patches/audit27-main.patch
+          grep -q 'g_proc_info_storage' "$RUNNER_TEMP/functional_bandana/src/main.c"
+          echo "PORT_DIR=$RUNNER_TEMP/functional_bandana" >> "$GITHUB_ENV"
+      - name: Install build dependencies
+        run: sudo apt-get update && sudo apt-get install -y clang lld llvm make curl unzip patch
+      - name: Install pinned OpenOrbis toolchain
+        env:
+          OO_URL: https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain/releases/download/v0.5.4/toolchain-llvm-18.tar.gz
+          OO_SHA256: 3c7cd5bb593ca74fa1c13fd59f3938dc0fc07985167f7275063019e63abe4526
+        run: |
+          set -euxo pipefail
+          mkdir -p "$HOME/OpenOrbis"
+          curl --fail --location --retry 3 "$OO_URL" -o "$RUNNER_TEMP/openorbis.tar.gz"
+          echo "$OO_SHA256  $RUNNER_TEMP/openorbis.tar.gz" | sha256sum --check
+          tar -xzf "$RUNNER_TEMP/openorbis.tar.gz" -C "$HOME/OpenOrbis"
+          CREATE_FSELF="$(find "$HOME/OpenOrbis" -path '*/bin/linux/create-fself' -type f -print -quit)"
+          test -n "$CREATE_FSELF"
+          TOOLCHAIN_DIR="${CREATE_FSELF%/bin/linux/create-fself}"
+          test -f "$TOOLCHAIN_DIR/link.x"
+          test -x "$CREATE_FSELF"
+          echo "OO_PS4_TOOLCHAIN=$TOOLCHAIN_DIR" >> "$GITHUB_ENV"
+      - name: Build pinned GoldHEN plugin SDK
+        run: |
+          set -euxo pipefail
+          git clone https://github.com/GoldHEN/GoldHEN_Plugins_SDK.git "$RUNNER_TEMP/GoldHEN_Plugins_SDK"
+          git -C "$RUNNER_TEMP/GoldHEN_Plugins_SDK" checkout bcea3c7ef01dac6d7f9f49ebf9e90fe66d86f5f7
+          test "$(git -C "$RUNNER_TEMP/GoldHEN_Plugins_SDK" rev-parse HEAD)" = "bcea3c7ef01dac6d7f9f49ebf9e90fe66d86f5f7"
+          make -C "$RUNNER_TEMP/GoldHEN_Plugins_SDK" all
+          test -s "$RUNNER_TEMP/GoldHEN_Plugins_SDK/build/crtprx.o"
+          test -s "$RUNNER_TEMP/GoldHEN_Plugins_SDK/libGoldHEN_Hook.a"
+          nm -g "$RUNNER_TEMP/GoldHEN_Plugins_SDK/libGoldHEN_Hook.a" | grep -q 'hde64_disasm'
+          echo "GOLDHEN_SDK=$RUNNER_TEMP/GoldHEN_Plugins_SDK" >> "$GITHUB_ENV"
+      - name: Compile and link PRX
+        working-directory: ${{ runner.temp }}/functional_bandana
+        run: make clean all
+      - name: Validate PRX output
+        working-directory: ${{ runner.temp }}/functional_bandana
+        run: |
+          set -euxo pipefail
+          test -s functional_bandana.prx
+          file functional_bandana.prx
+          sha256sum functional_bandana.prx
+          readelf -h functional_bandana.prx | grep -q ELF
       - uses: actions/upload-artifact@v4
         with:
-          name: source-for-static-audit
-          path: ${{ runner.temp }}/source/
+          name: functional-bandana-prx
+          path: ${{ runner.temp }}/functional_bandana/functional_bandana.prx
           if-no-files-found: error
