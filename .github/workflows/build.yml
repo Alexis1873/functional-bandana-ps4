@@ -1,4 +1,4 @@
-name: Build Functional Bandana PS4 PRX
+name: Build Functional Bandana PS4 crash isolation PRX
 on:
   push:
     branches: [main]
@@ -47,6 +47,18 @@ jobs:
         shell: bash
         run: |
           set -euxo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("src/main.c")
+          s = p.read_text()
+          old = "    return plugin_init();\n}\n\nint32_t attr_public plugin_unload"
+          new = "    /* Crash isolation build: keep plugin loading inert; install no game hooks. */\n    return 0;\n}\n\nint32_t attr_public plugin_unload"
+          if old not in s:
+              raise SystemExit("plugin_load replacement anchor not found")
+          p.write_text(s.replace(old, new, 1))
+          PY
+          echo "=== INERT DIAGNOSTIC SOURCE ==="
+          grep -n -A8 "plugin_load" src/main.c
           echo "=== SOURCE MAIN.C ==="
           sed -n "1,320p" src/main.c
           echo "=== PLUGIN LOAD / SHUTDOWN ==="
@@ -75,6 +87,6 @@ jobs:
           sha256sum functional_bandana.prx
       - uses: actions/upload-artifact@v4
         with:
-          name: functional-bandana-prx
+          name: functional-bandana-inert-diagnostic
           path: ${{ runner.temp }}/functional_bandana/functional_bandana.prx
           if-no-files-found: error
