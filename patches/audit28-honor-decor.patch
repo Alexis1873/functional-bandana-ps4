@@ -33,9 +33,9 @@
 +    uint8_t _pad;
 +} HonorPedRecord;
 +
-+/* GET_PED_NEARBY_PEDS uses 8-byte output slots: [0] is capacity and each
-+ * returned 32-bit ped handle is written at byte offsets 8, 16, 24, ... . */
-+static uint64_t g_nearby_ped_buffer[HONOR_PED_SCAN_CAPACITY + 1u]
++/* GET_PED_NEARBY_PEDS uses contiguous 32-bit output slots: [0] is capacity,
++ * and returned ped handles occupy [1], [2], [3], ... . */
++static int32_t g_nearby_ped_buffer[HONOR_PED_SCAN_CAPACITY + 1u]
 +    __attribute__((aligned(16)));
 +static HonorPedRecord g_honor_ped_records[HONOR_PED_TRACK_CAPACITY];
 +static uint32_t g_honor_ped_record_count = 0;
@@ -130,8 +130,8 @@
 +                                           g_nearby_ped_buffer,
 +                                           HONOR_PED_SCAN_CAPACITY);
 +    for (int32_t i = 0; i < count; ++i) {
-+        /* The native writes one 32-bit handle per 64-bit slot. */
-+        int32_t nearby_ped = (int32_t)(uint32_t)g_nearby_ped_buffer[(uint32_t)i + 1u];
++        /* The native writes contiguous 32-bit handles after the capacity slot. */
++        int32_t nearby_ped = g_nearby_ped_buffer[(uint32_t)i + 1u];
 +        if (nearby_ped <= 0 || nearby_ped == player_ped) continue;
 +        mark_honor_neutral_ped(nearby_ped);
 +    }
@@ -295,7 +295,7 @@
  }
 +
 +static inline int32_t gh_get_ped_nearby_peds(uint64_t base, int32_t ped,
-+                                              uint64_t *buffer,
++                                              int32_t *buffer,
 +                                              uint32_t capacity) {
 +    if (!buffer || capacity == 0u || capacity > 0x7FFFFFFFu) return 0;
 +    buffer[0] = capacity;
