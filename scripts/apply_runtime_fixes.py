@@ -36,7 +36,8 @@ offsets = replace_once(
     offsets,
     "#define HASH_IS_META_PED_USING_COMPONENT    0xFB4891BD7578CDC1ULL\n",
     "#define HASH_IS_META_PED_USING_COMPONENT    0xFB4891BD7578CDC1ULL\n"
-    "#define HASH_GET_META_PED_ASSET_GUIDS       0xA9C28516A6DC9D56ULL\n",
+    "#define HASH_GET_META_PED_ASSET_GUIDS       0xA9C28516A6DC9D56ULL\n"
+    "#define HASH_PLAYER_ZERO_BANDANA           0x9F37DDC6u\n",
     "offsets.h: add GET_META_PED_ASSET_GUIDS hash",
 )
 offsets_path.write_text(offsets, encoding="utf-8")
@@ -117,6 +118,8 @@ old_detector = (
 new_detector = (
     "static int player_is_wearing_known_mask(int ped) {\n"
     "    init_mask_hashes();\n"
+    "    /* Arthur story bandana CLOTHING_ITEM hash, not the drawable-name JOAAT. */\n"
+    "    if (gh_is_using_component(g_base, ped, HASH_PLAYER_ZERO_BANDANA)) return 1;\n"
     "    /* Preserve the original Functional Bandana hash query. The target\n"
     "     * _IS_META_PED_USING_COMPONENT helper searches the MetaPed component\n"
     "     * and drawable hash lists; it is not a category-only native.\n"
@@ -180,5 +183,6 @@ assert "g_nearby_ped_buffer[HONOR_PED_SCAN_CAPACITY * 2u + 2u]" in main
 assert "g_nearby_ped_buffer[(uint32_t)i * 2u + 2u]" in main
 assert "gh_get_meta_ped_asset_guids" in main
 assert "gh_is_using_component(g_base, ped, g_mask_hashes[i])" in main
+assert "HASH_PLAYER_ZERO_BANDANA" in offsets and "0x9F37DDC6u" in offsets
 assert "0x214C320ULL" in offsets and "HASH_GET_META_PED_ASSET_GUIDS" in offsets
 print("Applied mask asset-GUID detection, bandana drawable coverage, and nearby-ped buffer/stride fixes")
