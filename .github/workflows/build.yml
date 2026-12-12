@@ -51,19 +51,10 @@ jobs:
           from pathlib import Path
           p = Path("src/main.c")
           s = p.read_text()
-          old = "    return plugin_init();\n}\n\nint32_t attr_public plugin_unload"
-          new = "    return plugin_init();\n}\n\nint32_t attr_public plugin_unload"
-          if old not in s:
-              raise SystemExit("plugin_load replacement anchor not found")
-          s = s.replace(old, new, 1)
-          anchor = "    g_player_hooked = 1;\n"
+          anchor = "    g_base = pi.base_address;\\n"
           if anchor not in s:
-              raise SystemExit("GET_PLAYER_PED hook anchor not found")
-          s = s.replace(anchor, anchor + "    printf(\"[FunctionalBandana] PASS-THROUGH DIAGNOSTIC: stopping after GET_PLAYER_PED\\n\");\n    return 0;\n", 1)
-          start = s.index("static void hk_get_player_ped(NativeCtx *ctx) {")
-          end = s.index("\n}", start) + 2
-          replacement = "static void hk_get_player_ped(NativeCtx *ctx) {\\n    Detour_Stub(&g_detour, get_player_ped_t, ctx);\\n}"
-          s = s[:start] + replacement + s[end:]
+              raise SystemExit("plugin_init no-hook anchor not found")
+          s = s.replace(anchor, anchor + '    printf("[FunctionalBandana] NO-HOOK DIAGNOSTIC: initialization only\\\\n");\\n    return 0;\\n', 1)
           p.write_text(s)
           PY
           echo "=== GET_PLAYER_PED PASS-THROUGH DIAGNOSTIC SOURCE ==="
