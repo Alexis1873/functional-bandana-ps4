@@ -50,8 +50,7 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           p = Path("src/main.c")
-          s = p.read_text()
-          lines = s.splitlines()
+          lines = p.read_text().splitlines()
           hits = [i for i, line in enumerate(lines) if "sys_sdk_proc_info(" in line]
           if len(hits) != 1:
               raise SystemExit(f"expected one proc_info call, found {len(hits)}")
@@ -59,33 +58,14 @@ jobs:
           lines.insert(hits[0] + 1, "    return 0;")
           p.write_text("\n".join(lines) + "\n")
           PY
-          echo "=== SDK VERSION SYSCALL DIAGNOSTIC SOURCE ==="
-          grep -n -A8 "plugin_load" src/main.c
-          echo "=== SOURCE MAIN.C ==="
-          sed -n "1,320p" src/main.c
-          echo "=== PLUGIN LOAD / SHUTDOWN ==="
-          grep -n -A180 -B20 -E "plugin_load|plugin_shutdown|module_start|module_stop" src/main.c
-          echo "=== DETOUR RELOCATION IMPLEMENTATION ==="
-          sed -n "1,260p" src/detour_reloc.h
-          echo "=== SOURCE HASH ==="
-          sha256sum src/main.c
           make clean
-          echo "=== BUILD DIRECTORY ==="
-          pwd
-          ls -la
-          echo "=== MAKEFILE ==="
-          sed -n "1,180p" Makefile
-          echo "=== MAKE DATABASE TARGETS ==="
-          make -pn | grep -E "^(all|functional_bandana\\.elf|build/functional_bandana\\.elf|functional_bandana\\.prx):" || true
-          make all
+          make build/main.o
           ELF="build/functional_bandana.elf"
+          "$OO_PS4_TOOLCHAIN/bin/linux/ld.lld" "$GOLDHEN_SDK/build/crtprx.o" build/main.o -o "$ELF" -m elf_x86_64 -pie --script "$OO_PS4_TOOLCHAIN/link.x" -e _init --eh-frame-hdr -L"$OO_PS4_TOOLCHAIN/lib" -L"$GOLDHEN_SDK" -lSceLibcInternal -lGoldHEN_Hook -lkernel -lSceSysmodule
           test -s "$ELF"
-          CREATE_FSELF="$OO_PS4_TOOLCHAIN/bin/linux/create-fself"
-          "$CREATE_FSELF" -h || true
-          "$CREATE_FSELF" -in="$ELF" --lib functional_bandana.prx
+          "$OO_PS4_TOOLCHAIN/bin/linux/create-fself" -in="$ELF" --lib functional_bandana.prx
           test -s functional_bandana.prx
           file functional_bandana.prx
-          readelf -h functional_bandana.prx || true
           sha256sum functional_bandana.prx
       - uses: actions/upload-artifact@v4
         with:
