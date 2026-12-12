@@ -14,7 +14,7 @@ Port experimental del mod **Functional Bandana 1.2** para **Red Dead Redemption 
 ## Funciones
 
 - Detección de 55 nombres de componentes/modelos de máscara extraídos del ASI original.
-- Control del indicador de ped 467, conservando el estado previo mientras se lleva máscara.
+- Mientras se lleva máscara, detecta los NPC cercanos y fija `honor_override = 0` para neutralizar los eventos ambientales de muerte/KO.
 - `_REPORT_CRIME`: bounty del delito a cero y sospechoso conocido a falso para el jugador 0.
 - `ADD_BOUNTY`: bloquea aumentos positivos.
 - `SET_BOUNTY`: impide aumentos y permite reducciones.
@@ -24,9 +24,9 @@ Port experimental del mod **Functional Bandana 1.2** para **Red Dead Redemption 
 ## Límites conocidos
 
 - La ruta independiente `PURSUIT::SET_PLAYER_PRICE_ON_A_HEAD` no está identificada; no se garantiza bloquear todos los mecanismos de recompensa de la ley.
-- El indicador 467 (`PCF_DisableHonorModifiers`) podría bloquear también ganancias de honor, no solo pérdidas.
-- Los globales de honor/identidad derivados del ASI de PC no se escriben en PS4 sin los scripts compilados de PS4 que demuestren que esos índices son equivalentes.
-- Reconocimiento probabilístico, cooldown por localidad y desactivación durante misiones no están portados; aparecen desactivados en el INI original.
+- El bloqueo de honor se limita a `HONOR_EVENT_AMBIENT_KILL` y `HONOR_EVENT_AMBIENT_KO`; otros tipos de eventos de honor no quedan cubiertos por esta ruta.
+- El escaneo cubre hasta 256 peds cercanos por pasada y se repite durante el juego; una víctima fuera del conjunto cercano antes de que se procese el evento podría no quedar marcada.
+- Los valores previos de `honor_override` se conservan/restauran al quitar la máscara. Reconocimiento probabilístico, cooldown por localidad y desactivación durante misiones no están portados; aparecen desactivados en el INI original.
 - No descargar ni reemplazar el plugin con RDR2 abierto: el SDK no proporciona sincronización para esperar a que terminen las llamadas que ya están dentro de los hooks.
 
 ## Instalación
