@@ -54,8 +54,8 @@ jobs:
           hits = [i for i, line in enumerate(lines) if "sys_sdk_proc_info(" in line]
           if len(hits) != 1:
               raise SystemExit(f"expected one proc_info call, found {len(hits)}")
-          lines.insert(0, "static struct proc_info pi_aligned __attribute__((aligned(16)));")
-          lines[hits[0] + 1] = "    int proc_result = sys_sdk_proc_info(&pi_aligned);"
+          lines.insert(0, "static unsigned char pi_aligned[256] __attribute__((aligned(16)));")
+          lines[hits[0] + 1] = "    int proc_result = sys_sdk_proc_info((struct proc_info *)pi_aligned);"
           lines.insert(hits[0] + 2, "    return 0;")
           p.write_text("\n".join(lines) + "\n")
           PY
