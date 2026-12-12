@@ -52,7 +52,7 @@ jobs:
           p = Path("src/main.c")
           s = p.read_text()
           old = "    return plugin_init();\n}\n\nint32_t attr_public plugin_unload"
-          new = "    /* Crash isolation build: keep plugin loading inert; install no game hooks. */\n    return 0;\n}\n\nint32_t attr_public plugin_unload"
+          new = "    /* Crash isolation build: keep plugin loading inert; install no game hooks. */\n    (void)plugin_init;\n    return 0;\n}\n\nint32_t attr_public plugin_unload"
           if old not in s:
               raise SystemExit("plugin_load replacement anchor not found")
           p.write_text(s.replace(old, new, 1))
