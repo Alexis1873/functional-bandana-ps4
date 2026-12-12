@@ -114,6 +114,18 @@ static void restore_witness_ped_flags(void) {
 source = replace_once(source, anchor, helpers + anchor, "insert witness flag helpers")
 source = replace_once(
     source,
+    "    if (!g_base || player_ped <= 0 || !ensure_honor_override_decorator()) return;",
+    "    if (!g_base || player_ped <= 0) return;",
+    "keep witness suppression independent from honor decorator registration",
+)
+source = replace_once(
+    source,
+    "        mark_honor_neutral_ped(nearby_ped);\n",
+    "        mark_honor_neutral_ped(nearby_ped);\n",
+    "temporary honor marking anchor",
+)
+source = replace_once(
+    source,
     "        mark_honor_neutral_ped(nearby_ped);\n",
     "        mark_ped_unable_to_witness_crimes(nearby_ped);\n"
     "        mark_honor_neutral_ped(nearby_ped);\n",
