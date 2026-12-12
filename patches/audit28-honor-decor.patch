@@ -20,7 +20,7 @@
  #define MASK_SCAN_INTERVAL_CALLS 128u
 +#define HONOR_PED_SCAN_CAPACITY 256u
 +#define HONOR_PED_TRACK_CAPACITY 512u
-+#define HONOR_PED_SCAN_INTERVAL_CALLS 128u
++#define HONOR_PED_SCAN_INTERVAL_CALLS 1u
 +
 +static const char g_honor_override_decorator[] = "honor_override";
 +
