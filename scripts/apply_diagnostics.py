@@ -122,7 +122,7 @@ static void log_identity_global_snapshot(int masked) {
     }
     if (!g_diag_identity_snapshot_valid || valid_mask != g_diag_identity_valid_mask ||
         memcmp(values, g_diag_identity_last, sizeof(values)) != 0) {
-        printf("[FB-DIAG] identity mask=%u valid=%03X gate=%016llX reset=%016llX state=%016llX textA=%016llX,%016llX,%016llX textB=%016llX,%016llX,%016llX bounty=%016llX\n",
+        printf("[FB-DIAG] identity mask=%u valid=%03X gate=%016llX reset=%016llX state=%016llX textA=%016llX,%016llX,%016llX textB=%016llX,%016llX,%016llX bounty=%016llX\\n",
                (unsigned int)(masked != 0), (unsigned int)valid_mask,
                (unsigned long long)values[0], (unsigned long long)values[1],
                (unsigned long long)values[2], (unsigned long long)values[3],
@@ -142,7 +142,7 @@ static void log_honor_global_snapshot(int masked) {
     uint64_t raw_unlock = unlock ? *unlock : 0u;
     if (g_diag_honor_log_count < 8u ||
         (g_diag_honor_log_count > 8u && (g_diag_honor_log_count % 128u) == 0u)) {
-        printf("[FB-DIAG] honor mask=%u ptr=%u/%u raw=%016llX low=%d rangeRaw=%016llX\n",
+        printf("[FB-DIAG] honor mask=%u ptr=%u/%u raw=%016llX low=%d rangeRaw=%016llX\\n",
                (unsigned int)(masked != 0), (unsigned int)(honor != NULL),
                (unsigned int)(unlock != NULL), (unsigned long long)raw_honor,
                (int32_t)(uint32_t)raw_honor, (unsigned long long)raw_unlock);
@@ -215,12 +215,12 @@ new = '''static void refresh_honor_global_guard(int masked) {
     if (!g_honor_global_active) {
         g_honor_global_baseline = current;
         g_honor_global_active = 1;
-        printf("[FB-DIAG] honor baseline established=%d raw=%016llX\n",
+        printf("[FB-DIAG] honor baseline established=%d raw=%016llX\\n",
                current, (unsigned long long)raw);
         return;
     }
     if (current < g_honor_global_baseline) {
-        printf("[FB-DIAG] honor decrease observed baseline=%d current=%d raw=%016llX (write disabled)\n",
+        printf("[FB-DIAG] honor decrease observed baseline=%d current=%d raw=%016llX (write disabled)\\n",
                g_honor_global_baseline, current, (unsigned long long)raw);
         if (!FB_DIAGNOSTIC_READ_ONLY) {
             *get_story_honor_slot(GLOBAL_HONOR_VALUE) = g_honor_global_baseline;
@@ -228,7 +228,7 @@ new = '''static void refresh_honor_global_guard(int masked) {
         }
     } else if (current > g_honor_global_baseline) {
         g_honor_global_baseline = current;
-        printf("[FB-DIAG] honor increase accepted=%d\n", current);
+        printf("[FB-DIAG] honor increase accepted=%d\\n", current);
     }
 }
 '''
@@ -293,7 +293,7 @@ new = '''    int was_mask_active = g_mask_active;
     int wearing_mask = player_is_wearing_known_mask(ped, &probe);
     g_mask_active = wearing_mask;
     if (g_diag_mask_probe_count < 12u || wearing_mask != was_mask_active) {
-        printf("[FB-DIAG] mask ped=%08X active=%u itemHashResult=%d bandanaModelHash=%08X modelResult=%d source=%d matched=%08X assets=%u first=%08X second=%08X bandanaAsset=%d\n",
+        printf("[FB-DIAG] mask ped=%08X active=%u itemHashResult=%d bandanaModelHash=%08X modelResult=%d source=%d matched=%08X assets=%u first=%08X second=%08X bandanaAsset=%d\\n",
                (unsigned int)ped, (unsigned int)(wearing_mask != 0),
                probe.item_hash_result,
                (unsigned int)joaat_ci("player_zero_mask_001_shirt"),
