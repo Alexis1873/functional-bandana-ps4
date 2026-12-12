@@ -1,4 +1,4 @@
-name: Build Functional Bandana PS4 no-hook diagnostic PRX
+name: Build Functional Bandana PS4 proc-info call-only diagnostic PRX
 on:
   push:
     branches: [main]
@@ -58,7 +58,7 @@ jobs:
           probe = "    int proc_result = sys_sdk_proc_info(&pi);"
           if s.count(probe) != 1:
               raise SystemExit("expected exactly one proc_info call")
-          s = s.replace(probe, probe + chr(10) + '    printf("[FunctionalBandana] PROC_INFO_ONLY result=%d\\n", proc_result);' + chr(10) + "    return 0;", 1)
+          s = s.replace(probe, probe + chr(10) + "    return 0;", 1)
           p.write_text(s)
           PY
           echo "=== ULTRA-MINIMAL PLUGIN-INIT DIAGNOSTIC SOURCE ==="
@@ -91,6 +91,6 @@ jobs:
           sha256sum functional_bandana.prx
       - uses: actions/upload-artifact@v4
         with:
-          name: functional-bandana-get-player-ped-diagnostic
+          name: functional-bandana-proc-info-call-only
           path: ${{ runner.temp }}/functional_bandana/functional_bandana.prx
           if-no-files-found: error
