@@ -114,6 +114,61 @@ r = replace_once(
 reloc_path.write_text(r, encoding="utf-8")
 
 m = main_path.read_text(encoding="utf-8")
+
+old_destroy = '''static void destroy_relocating_detour(Detour *detour,
+                                      DetourRelocBackup *backup) {
+    if (!detour) return;
+    void *trampoline = detour->TrampolinePtr;
+    detour_restore_stub(detour, backup);
+    Detour_Destroy(detour);
+    // GoldHEN's current Detour_Destroy frees StubPtr but leaves TrampolinePtr.
+    if (trampoline) {
+        int unmap_result = sceKernelMunmap(trampoline,
+                                           sizeof(detour->JumpInstructions64));
+        (void)unmap_result;
+    }
+}'''
+new_destroy = '''static void destroy_relocating_detour(Detour *detour,
+                                      DetourRelocBackup *backup) {
+    if (!detour) return;
+    const size_t restore_size =
+        detour->StubSize > sizeof(detour->JumpInstructions64)
+            ? detour->StubSize - sizeof(detour->JumpInstructions64) : 0u;
+    if (detour->FunctionPtr && detour->StubPtr && restore_size != 0u) {
+        const uint8_t *original = (const uint8_t *)detour->StubPtr;
+        if (backup && backup->valid && backup->size == restore_size)
+            original = backup->bytes;
+        const uint64_t function = (uint64_t)(uintptr_t)detour->FunctionPtr;
+        const int rw_result = protect_code_range(function, restore_size,
+                                                   VM_PROT_ALL, "detour",
+                                                   "restore-original-RWX");
+        if (rw_result != 0) {
+            printf("[FunctionalBandana] detour restore refused: mprotect failed (%d); mappings retained\\\\n",
+                   rw_result);
+            return;
+        }
+        memcpy(detour->FunctionPtr, original, restore_size);
+        __builtin___clear_cache((char *)detour->FunctionPtr,
+                                (char *)detour->FunctionPtr + restore_size);
+        const int rx_result = protect_code_range(function, restore_size,
+                                                   VM_PROT_READ | VM_PROT_EXECUTE,
+                                                   "detour",
+                                                   "restore-original-RX");
+        if (rx_result != 0)
+            printf("[FunctionalBandana] detour restore warning: RX protection failed (%d)\\\\n",
+                   rx_result);
+    }
+    if (detour->StubPtr && detour->StubSize)
+        (void)sceKernelMunmap(detour->StubPtr, detour->StubSize);
+    if (detour->TrampolinePtr)
+        (void)sceKernelMunmap(detour->TrampolinePtr,
+                              sizeof(detour->JumpInstructions64));
+    memset(detour, 0, sizeof(*detour));
+    if (backup) memset(backup, 0, sizeof(*backup));
+}'''
+m = replace_once(m, old_destroy, new_destroy,
+                 "restore detour from saved original bytes and release both mappings")
+
 old = '''static void *install_relocating_detour(Detour *detour, uint64_t function,
                                        void *hook, DetourRelocBackup *backup) {
     void *stub = Detour_DetourFunction(detour, function, hook);
