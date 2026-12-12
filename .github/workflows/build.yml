@@ -51,18 +51,16 @@ jobs:
           from pathlib import Path
           p = Path("src/main.c")
           s = p.read_text()
-          anchor = "g_base = pi.base_address;"
+          anchor = "static int plugin_init(void) {"
           pos = s.find(anchor)
           if pos < 0:
-              raise SystemExit("plugin_init base assignment not found")
-          line_end = s.find(";", pos) + 1
-          if line_end == 0:
-              raise SystemExit("plugin_init base assignment terminator not found")
-          insertion = chr(10) + r'    printf("[FunctionalBandana] NO-HOOK DIAGNOSTIC: initialization only\n");' + chr(10) + "    return 0;" + chr(10)
-          s = s[:line_end] + insertion + s[line_end:]
+              raise SystemExit("plugin_init function not found")
+          body_start = pos + len(anchor)
+          insertion = chr(10) + r'    printf("[FunctionalBandana] ULTRA-MINIMAL DIAGNOSTIC: plugin_init returns immediately\\n");' + chr(10) + "    return 0;" + chr(10)
+          s = s[:body_start] + insertion + s[body_start:]
           p.write_text(s)
           PY
-          echo "=== GET_PLAYER_PED PASS-THROUGH DIAGNOSTIC SOURCE ==="
+          echo "=== ULTRA-MINIMAL PLUGIN-INIT DIAGNOSTIC SOURCE ==="
           grep -n -A8 "plugin_load" src/main.c
           echo "=== SOURCE MAIN.C ==="
           sed -n "1,320p" src/main.c
