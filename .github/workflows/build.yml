@@ -59,7 +59,7 @@ jobs:
           hits = [i for i, line in enumerate(lines) if "sys_sdk_proc_info(" in line]
           if len(hits) != 1:
               raise SystemExit(f"expected one proc_info call, found {len(hits)}")
-          lines[hits[0]] = "    int proc_result = sys_sdk_version();"
+          lines[hits[0]] = "    uint32_t proc_result = sys_sdk_version();"
           lines.insert(hits[0] + 1, "    return 0;")
           p.write_text("\n".join(lines) + "\n")
           PY
@@ -80,8 +80,8 @@ jobs:
           echo "=== MAKEFILE ==="
           sed -n "1,180p" Makefile
           echo "=== MAKE DATABASE TARGETS ==="
-          make -pn | grep -E "^(all|functional_bandana\.elf|build/functional_bandana\.elf|functional_bandana\.prx):" || true
-          make all || test -s build/functional_bandana.elf
+          make -pn | grep -E "^(all|functional_bandana\\.elf|build/functional_bandana\\.elf|functional_bandana\\.prx):" || true
+          make all
           ELF="build/functional_bandana.elf"
           test -s "$ELF"
           CREATE_FSELF="$OO_PS4_TOOLCHAIN/bin/linux/create-fself"
