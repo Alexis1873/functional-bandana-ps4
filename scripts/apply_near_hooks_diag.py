@@ -59,6 +59,25 @@ old = '''static void *install_relocating_detour(Detour *detour, uint64_t functio
                                        void *hook, DetourRelocBackup *backup) {
     void *stub = Detour_DetourFunction(detour, function, hook);
     if (!stub) {
+        size_t decoded = 0u;
+        unsigned int instruction_count = 0u;
+        int decode_error = 0;
+        while (decoded < sizeof(detour->JumpInstructions64)) {
+            hde64s hs;
+            unsigned int length = hde64_disasm(
+                (const void *)(uintptr_t)(function + decoded), &hs);
+            if (length == 0u || (hs.flags & F_ERROR) != 0u ||
+                decoded + length > DETOUR_RELOC_BACKUP_MAX) {
+                decode_error = 1;
+                break;
+            }
+            decoded += length;
+            ++instruction_count;
+        }
+        printf("[FunctionalBandana] DIAG detour-create-failed fn=%016llX decoded=%u count=%u decode_error=%d trampoline=%p stub=%p stub_size=%zu\\n",
+               (unsigned long long)function, (unsigned int)decoded,
+               instruction_count, decode_error, detour->TrampolinePtr,
+               detour->StubPtr, detour->StubSize);
         destroy_relocating_detour(detour, backup);
         return NULL;
     }
@@ -97,6 +116,9 @@ static int relocate_stub_near_rip_target(Detour *detour, uint64_t function,
         int map_result = sceKernelMmap((void *)(uintptr_t)(uint64_t)hint_signed,
                                        stub_size, VM_PROT_ALL, 0x1000 | 0x2,
                                        -1, 0, &candidate);
+        printf("[FunctionalBandana] DIAG near-map offset=%lld result=%d hint=%016llX mapped=%p\\n",
+               (long long)offsets[i], map_result,
+               (unsigned long long)(uint64_t)hint_signed, candidate);
         if (map_result < 0 || !candidate || candidate == far_stub) continue;
 
         const uint64_t candidate_address = (uint64_t)(uintptr_t)candidate;
