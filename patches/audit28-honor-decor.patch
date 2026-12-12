@@ -298,7 +298,7 @@
 +                                              int32_t *buffer,
 +                                              uint32_t capacity) {
 +    if (!buffer || capacity == 0u || capacity > 0x7FFFFFFFu) return 0;
-+    buffer[0] = capacity;
++    buffer[0] = (int32_t)capacity;
 +    const uint64_t args[4] = {
 +        (uint32_t)ped, (uint64_t)(uintptr_t)buffer, (uint32_t)-1, 0u
 +    };
