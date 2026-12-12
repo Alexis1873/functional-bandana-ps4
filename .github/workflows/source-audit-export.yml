@@ -1,0 +1,25 @@
+name: Source audit export (no PRX build)
+on:
+  push:
+    branches: [audit/source-inspection]
+permissions:
+  contents: read
+jobs:
+  export-source:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Reassemble and validate source archive
+        run: |
+          set -euxo pipefail
+          cat source.bundle.part* | base64 --decode > "$RUNNER_TEMP/functional_bandana_core.zip"
+          unzip -t "$RUNNER_TEMP/functional_bandana_core.zip"
+          mkdir -p "$RUNNER_TEMP/source"
+          unzip -q "$RUNNER_TEMP/functional_bandana_core.zip" -d "$RUNNER_TEMP/source"
+          find "$RUNNER_TEMP/source" -type f -print
+          find "$RUNNER_TEMP/source" -type f -print0 | sort -z | xargs -0 sha256sum
+      - uses: actions/upload-artifact@v4
+        with:
+          name: source-for-static-audit
+          path: ${{ runner.temp }}/source/
+          if-no-files-found: error
