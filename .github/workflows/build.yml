@@ -24,9 +24,13 @@ jobs:
           patch --dry-run -p1 -d "$RUNNER_TEMP/functional_bandana" < patches/audit28-honor-decor.patch
           patch -p1 -d "$RUNNER_TEMP/functional_bandana" < patches/audit28-honor-decor.patch
           python3 scripts/apply_honor_guard.py "$RUNNER_TEMP/functional_bandana/src/main.c"
+          python3 scripts/apply_decor_register.py "$RUNNER_TEMP/functional_bandana"
           grep -q 'OFF_DECOR_SET_INT' "$RUNNER_TEMP/functional_bandana/src/offsets.h"
           grep -q 'honor_override' "$RUNNER_TEMP/functional_bandana/src/main.c"
           grep -q 'g_proc_info_storage' "$RUNNER_TEMP/functional_bandana/src/main.c"
+          grep -q 'OFF_DECOR_REGISTER' "$RUNNER_TEMP/functional_bandana/src/offsets.h"
+          grep -q 'ensure_honor_override_decorator' "$RUNNER_TEMP/functional_bandana/src/main.c"
+          ! grep -q 'refresh_honor_global_guard' "$RUNNER_TEMP/functional_bandana/src/main.c"
           echo "PORT_DIR=$RUNNER_TEMP/functional_bandana" >> "$GITHUB_ENV"
       - name: Upload patched source for audit
         uses: actions/upload-artifact@v4
