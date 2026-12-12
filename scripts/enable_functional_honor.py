@@ -45,9 +45,9 @@ source = replace_once(
     "update build mode marker",
 )
 
-# The CUSA03041 1.32 EBOOT checks GET_PLAYER_PED's argument against 0xFF
-# to return the locally controlled story ped. Filtering for index 0 instead
-# tracks a remote/session player slot, so the bandana state never reaches Arthur.
+# The CUSA03041 1.32 EBOOT has two single-player routes: 0xFF resolves
+# directly through the local-player object, while index 0 also resolves to
+# the story player when the multiplayer/session flag is off. Accept both.
 offsets = replace_once(
     offsets,
     '#define GAME_VERSION_SFO "01.32"\n',
@@ -66,8 +66,9 @@ source = replace_once(
 source = replace_once(
     source,
     "if ((uint32_t)((uint64_t *)ctx->args)[0] != 0u) return;",
-    "if ((uint32_t)((uint64_t *)ctx->args)[0] != PLAYER_INDEX_LOCAL) return;",
-    "process only the actual local-player ped",
+    "if ((uint32_t)((uint64_t *)ctx->args)[0] != 0u &&\n"
+    "        (uint32_t)((uint64_t *)ctx->args)[0] != PLAYER_INDEX_LOCAL) return;",
+    "process either single-player local-player index",
 )
 source = replace_once(
     source,
@@ -80,8 +81,10 @@ if "#define FB_DIAGNOSTIC_READ_ONLY 0" not in source:
     raise SystemExit("functional guard was not enabled")
 if "PLAYER_INDEX_LOCAL" not in source or "PLAYER_INDEX_LOCAL" not in offsets:
     raise SystemExit("local player sentinel was not applied")
-if "ctx->args)[0] != 0u" in source:
-    raise SystemExit("stale player-index-zero filter remains")
+if "ctx->args)[0] != PLAYER_INDEX_LOCAL) return;" in source:
+    raise SystemExit("old sentinel-only filter remains")
+if "ctx->args)[0] != 0u &&" not in source:
+    raise SystemExit("single-player index-zero path was not enabled")
 if "mode=read-only" in source:
     raise SystemExit("stale read-only marker remains")
 
