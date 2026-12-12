@@ -2,8 +2,8 @@
 
 Port independiente para **Red Dead Redemption 2 PS4**, CUSA03041, versión 1.32, orientado a GoldHEN.
 
-El repositorio contiene el código fuente del port en `source.bundle.part00`–`source.bundle.part07`. GitHub Actions reconstruye el paquete, instala OpenOrbis Toolchain y GoldHEN Plugins SDK, y compila `functional_bandana.prx`.
+El código fuente se reconstruye desde los fragmentos `source.bundle.part00`–`source.bundle.part07`. GitHub Actions instala OpenOrbis y GoldHEN SDK y ejecuta el diagnóstico de conversión a PRX.
 
-Consulta la pestaña **Actions** y el trabajo **Build Functional Bandana PS4 PRX**. Si termina correctamente, el PRX estará disponible como artefacto `functional-bandana-prx`.
+Consulta **Actions** para ver el resultado. El artefacto `functional-bandana-prx` solo aparecerá si la compilación y conversión terminan correctamente.
 
-El port es experimental y no se debe considerar probado en consola hasta completar pruebas reales.
+Port experimental; requiere pruebas reales en consola.
