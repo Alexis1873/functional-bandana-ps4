@@ -1,32 +1,36 @@
 #!/usr/bin/env python3
-"""Enable the reviewed honor rollback after gathering diagnostic instrumentation."""
+"""Enable honor rollback and use RDR2's actual local-player index."""
 from pathlib import Path
 import sys
 
 if len(sys.argv) != 2:
     raise SystemExit("usage: enable_functional_honor.py <path-to-main.c>")
 
-path = Path(sys.argv[1])
-source = path.read_text(encoding="utf-8")
+main_path = Path(sys.argv[1])
+source = main_path.read_text(encoding="utf-8")
+offsets_path = main_path.parent / "offsets.h"
+offsets = offsets_path.read_text(encoding="utf-8")
 
-def replace_once(old: str, new: str, label: str) -> None:
-    global source
-    count = source.count(old)
-    if count != 1:
-        raise SystemExit(f"{label}: expected exactly one occurrence, found {count}")
-    source = source.replace(old, new, 1)
+def replace_once(text: str, old: str, new: str, label: str) -> str:
+    n = text.count(old)
+    if n != 1:
+        raise SystemExit(f"{label}: expected exactly one occurrence, found {n}")
+    return text.replace(old, new, 1)
 
-replace_once(
+source = replace_once(
+    source,
     "#define FB_DIAGNOSTIC_READ_ONLY 1",
     "#define FB_DIAGNOSTIC_READ_ONLY 0",
     "enable guarded runtime writes",
 )
-replace_once(
+source = replace_once(
+    source,
     "(write disabled)",
     "(rollback applied)",
     "update honor log",
 )
-replace_once(
+source = replace_once(
+    source,
     "/* Temporary diagnostic build: observe the honor and identity globals but\n"
     "     * do not write script globals, stats, or NPC decorators until the console\n"
     "     * confirms the target slots and mask detector. */",
@@ -34,15 +38,53 @@ replace_once(
     "     * victim-level decorator as a secondary guard. */",
     "update honor mode comment",
 )
-replace_once(
+source = replace_once(
+    source,
     "mode=read-only",
     "mode=functional",
     "update build mode marker",
 )
 
-path.write_text(source, encoding="utf-8")
+# The CUSA03041 1.32 EBOOT checks GET_PLAYER_PED's argument against 0xFF
+# to return the locally controlled story ped. Filtering for index 0 instead
+# tracks a remote/session player slot, so the bandana state never reaches Arthur.
+offsets = replace_once(
+    offsets,
+    '#define GAME_VERSION_SFO "01.32"\n',
+    '#define GAME_VERSION_SFO "01.32"\n'
+    '#define PLAYER_INDEX_LOCAL 0xFFu /* GET_PLAYER_PED local-player sentinel */\n',
+    "add verified local-player index",
+)
+source = replace_once(
+    source,
+    "uint64_t args[1] = { 0 };\n"
+    "    uint64_t ret = 0;",
+    "uint64_t args[1] = { PLAYER_INDEX_LOCAL };\n"
+    "    uint64_t ret = 0;",
+    "use local-player sentinel in original GET_PLAYER_PED call",
+)
+source = replace_once(
+    source,
+    "if ((uint32_t)((uint64_t *)ctx->args)[0] != 0u) return;",
+    "if ((uint32_t)((uint64_t *)ctx->args)[0] != PLAYER_INDEX_LOCAL) return;",
+    "process only the actual local-player ped",
+)
+source = replace_once(
+    source,
+    "GPP player0 result=%08X",
+    "GPP local player result=%08X",
+    "rename local player diagnostic",
+)
+
 if "#define FB_DIAGNOSTIC_READ_ONLY 0" not in source:
     raise SystemExit("functional guard was not enabled")
+if "PLAYER_INDEX_LOCAL" not in source or "PLAYER_INDEX_LOCAL" not in offsets:
+    raise SystemExit("local player sentinel was not applied")
+if "ctx->args)[0] != 0u" in source:
+    raise SystemExit("stale player-index-zero filter remains")
 if "mode=read-only" in source:
     raise SystemExit("stale read-only marker remains")
-print("Enabled functional honor rollback and victim decorators")
+
+main_path.write_text(source, encoding="utf-8")
+offsets_path.write_text(offsets, encoding="utf-8")
+print("Enabled functional honor rollback and corrected GET_PLAYER_PED(0xFF) local-player detection")
