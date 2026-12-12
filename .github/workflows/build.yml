@@ -48,6 +48,13 @@ jobs:
         run: |
           set -euxo pipefail
           make clean
+          echo "=== BUILD DIRECTORY ==="
+          pwd
+          ls -la
+          echo "=== MAKEFILE ==="
+          sed -n "1,180p" Makefile
+          echo "=== MAKE DATABASE TARGETS ==="
+          make -pn | grep -E "^(all|functional_bandana\.elf|build/functional_bandana\.elf|functional_bandana\.prx):" || true
           make all || test -s build/functional_bandana.elf
           ELF="build/functional_bandana.elf"
           test -s "$ELF"
