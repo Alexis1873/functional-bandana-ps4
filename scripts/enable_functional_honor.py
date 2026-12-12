@@ -77,6 +77,9 @@ source = replace_once(
     "rename local player diagnostic",
 )
 
+# GoldHEN Klogs preserve the plugin's own tag; give all diagnostics that tag.
+source = source.replace("[FB-DIAG]", "[FunctionalBandana] DIAG")
+
 if "#define FB_DIAGNOSTIC_READ_ONLY 0" not in source:
     raise SystemExit("functional guard was not enabled")
 if "PLAYER_INDEX_LOCAL" not in source or "PLAYER_INDEX_LOCAL" not in offsets:
