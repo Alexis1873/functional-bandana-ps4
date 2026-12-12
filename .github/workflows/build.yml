@@ -62,7 +62,8 @@ jobs:
           test -s functional_bandana.prx
           file functional_bandana.prx
           sha256sum functional_bandana.prx
-          readelf -h functional_bandana.prx | grep -q ELF
+          MAGIC="$(od -An -tx1 -N4 functional_bandana.prx | tr -d " \n")"
+          test "$MAGIC" = "4f153d1d"
       - uses: actions/upload-artifact@v4
         with:
           name: functional-bandana-prx
