@@ -55,11 +55,11 @@ jobs:
           pos = s.find(anchor)
           if pos < 0:
               raise SystemExit("plugin_init base assignment not found")
-          line_end = s.find("\\n", pos)
-          if line_end < 0:
-              raise SystemExit("plugin_init base assignment line end not found")
-          insertion = chr(10) + '    printf("[FunctionalBandana] NO-HOOK DIAGNOSTIC: initialization only\\\\n");' + chr(10) + "    return 0;" + chr(10)
-          s = s[:line_end + 1] + insertion + s[line_end + 1:]
+          line_end = s.find(";", pos) + 1
+          if line_end == 0:
+              raise SystemExit("plugin_init base assignment terminator not found")
+          insertion = chr(10) + r'    printf("[FunctionalBandana] NO-HOOK DIAGNOSTIC: initialization only\n");' + chr(10) + "    return 0;" + chr(10)
+          s = s[:line_end] + insertion + s[line_end:]
           p.write_text(s)
           PY
           echo "=== GET_PLAYER_PED PASS-THROUGH DIAGNOSTIC SOURCE ==="
