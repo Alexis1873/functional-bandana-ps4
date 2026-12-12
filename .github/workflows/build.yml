@@ -1,4 +1,4 @@
-name: Build Functional Bandana PS4 single-hook isolation PRX
+name: Build Functional Bandana PS4 no-hook diagnostic PRX
 on:
   push:
     branches: [main]
@@ -51,10 +51,15 @@ jobs:
           from pathlib import Path
           p = Path("src/main.c")
           s = p.read_text()
-          anchor = "    g_base = pi.base_address;\\n"
-          if anchor not in s:
-              raise SystemExit("plugin_init no-hook anchor not found")
-          s = s.replace(anchor, anchor + '    printf("[FunctionalBandana] NO-HOOK DIAGNOSTIC: initialization only\\\\n");\\n    return 0;\\n', 1)
+          anchor = "g_base = pi.base_address;"
+          pos = s.find(anchor)
+          if pos < 0:
+              raise SystemExit("plugin_init base assignment not found")
+          line_end = s.find("\\n", pos)
+          if line_end < 0:
+              raise SystemExit("plugin_init base assignment line end not found")
+          insertion = chr(10) + '    printf("[FunctionalBandana] NO-HOOK DIAGNOSTIC: initialization only\\\\n");' + chr(10) + "    return 0;" + chr(10)
+          s = s[:line_end + 1] + insertion + s[line_end + 1:]
           p.write_text(s)
           PY
           echo "=== GET_PLAYER_PED PASS-THROUGH DIAGNOSTIC SOURCE ==="
