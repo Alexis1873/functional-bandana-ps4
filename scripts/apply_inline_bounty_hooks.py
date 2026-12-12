@@ -14,7 +14,9 @@ def rep(old, new, label):
         raise SystemExit(f"{label}: expected exactly one occurrence, got {n}")
     s = s.replace(old, new, 1)
 
-rep("#include <stdint.h>\n", "#include <stdint.h>\n#include <unistd.h>\n", "include page-size API")\n\nrep("static Detour g_add_bounty_detour;\nstatic Detour g_set_bounty_detour;\n", "", "remove generic bounty detours")
+rep("#include <stdint.h>\n", "#include <stdint.h>\n#include <unistd.h>\n", "include page-size API")
+
+rep("static Detour g_add_bounty_detour;\nstatic Detour g_set_bounty_detour;\n", "", "remove generic bounty detours")
 rep("static DetourRelocBackup g_add_bounty_backup;\nstatic DetourRelocBackup g_set_bounty_backup;\n", "", "remove bounty relocation backups")
 rep(
     "static int g_set_bounty_hooked = 0;\n",
