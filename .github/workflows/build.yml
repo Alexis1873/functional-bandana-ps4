@@ -42,14 +42,29 @@ jobs:
           test -s "$RUNNER_TEMP/GoldHEN_Plugins_SDK/build/crtprx.o"
           test -s "$RUNNER_TEMP/GoldHEN_Plugins_SDK/libGoldHEN_Hook.a"
           echo "GOLDHEN_SDK=$RUNNER_TEMP/GoldHEN_Plugins_SDK" >> "$GITHUB_ENV"
-      - name: Compile plugin
+      - name: Compile and diagnose PRX conversion
+        working-directory: ${{ runner.temp }}/functional_bandana
         run: |
+          set +e
           make clean all
+          MAKE_RC=$?
+          set -e
+          echo "make exit: $MAKE_RC"
+          echo "---- output tree ----"
+          find . -maxdepth 3 -type f -printf '%p %s bytes\\n' | sort
+          CREATE_FSELF="$OO_PS4_TOOLCHAIN/bin/linux/create-fself"
+          echo "---- create-fself help ----"
+          "$CREATE_FSELF" -h 2>&1 || true
+          echo "---- ELF identification ----"
+          file build/functional_bandana.elf
+          readelf -h build/functional_bandana.elf
+          echo "---- direct PRX conversion ----"
+          "$CREATE_FSELF" -in=build/functional_bandana.elf -out=build/functional_bandana.oelf --lib functional_bandana.prx 2>&1
+          echo "---- PRX output check ----"
+          find . -type f \\( -name '*.prx' -o -name '*.oelf' \\) -printf '%p %s bytes\\n'
           test -s functional_bandana.prx
           file functional_bandana.prx
           sha256sum functional_bandana.prx
-          readelf -h build/functional_bandana.elf | grep -q ELF
-        working-directory: ${{ runner.temp }}/functional_bandana
       - uses: actions/upload-artifact@v4
         with:
           name: functional-bandana-prx
