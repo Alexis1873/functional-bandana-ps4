@@ -50,6 +50,7 @@ static volatile int32_t *resolve_honor_value_slot(void) {
 
 static void refresh_honor_global_guard(int masked) {
     if (!masked) {
+        refresh_honor_global(0); /* retain the reviewed helper and its dependencies */
         g_honor_guard_active = 0;
         return;
     }
@@ -101,8 +102,8 @@ replace_once(
     "refresh_honor_global_guard(wearing_mask);",
 )
 replace_once(
-    "refresh_honor_global(0);",
-    "refresh_honor_global_guard(0);",
+    "        refresh_honor_global(0);\n        return;",
+    "        refresh_honor_global_guard(0);\n        return;",
 )
 replace_once(
     "g_honor_state.last_value = 0;\n",
