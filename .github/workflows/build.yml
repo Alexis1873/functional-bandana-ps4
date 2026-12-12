@@ -56,7 +56,7 @@ jobs:
           if pos < 0:
               raise SystemExit("plugin_init function not found")
           body_start = pos + len(anchor)
-          insertion = chr(10) + r'    printf("[FunctionalBandana] ULTRA-MINIMAL DIAGNOSTIC: plugin_init returns immediately\\n");' + chr(10) + "    return 0;" + chr(10)
+          insertion = chr(10) + "    struct proc_info pi = {0};" + chr(10) + "    int proc_result = sys_sdk_proc_info(&pi);" + chr(10) + '    printf("[FunctionalBandana] PROC_INFO_ONLY result=%d\\n", proc_result);' + chr(10) + "    return 0;" + chr(10)
           s = s[:body_start] + insertion + s[body_start:]
           p.write_text(s)
           PY
