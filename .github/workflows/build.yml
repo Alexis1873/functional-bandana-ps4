@@ -1,4 +1,4 @@
-name: Build Functional Bandana PS4 aligned proc-info diagnostic PRX
+name: Source audit export (no PRX build)
 on:
   push:
     branches: [main]
@@ -6,72 +6,23 @@ on:
 permissions:
   contents: read
 jobs:
-  build:
+  export-source:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - name: Reassemble source bundle
-        run: |
-          cat source.bundle.part* | base64 --decode > "$RUNNER_TEMP/functional_bandana_core.zip"
-          unzip -t "$RUNNER_TEMP/functional_bandana_core.zip"
-          mkdir -p "$RUNNER_TEMP/functional_bandana"
-          unzip -q "$RUNNER_TEMP/functional_bandana_core.zip" -d "$RUNNER_TEMP/functional_bandana"
-          echo "PORT_DIR=$RUNNER_TEMP/functional_bandana" >> "$GITHUB_ENV"
-      - name: Install build dependencies
-        run: sudo apt-get update && sudo apt-get install -y clang lld llvm make curl unzip
-      - name: Install pinned OpenOrbis toolchain
-        env:
-          OO_URL: https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain/releases/download/v0.5.4/toolchain-llvm-18.tar.gz
-          OO_SHA256: 3c7cd5bb593ca74fa1c13fd59f3938dc0fc07985167f7275063019e63abe4526
-        run: |
-          mkdir -p "$HOME/OpenOrbis"
-          curl --fail --location --retry 3 "$OO_URL" -o "$RUNNER_TEMP/openorbis.tar.gz"
-          echo "$OO_SHA256  $RUNNER_TEMP/openorbis.tar.gz" | sha256sum --check
-          tar -xzf "$RUNNER_TEMP/openorbis.tar.gz" -C "$HOME/OpenOrbis"
-          CREATE_FSELF="$(find "$HOME/OpenOrbis" -path '*/bin/linux/create-fself' -type f -print -quit)"
-          test -n "$CREATE_FSELF"
-          TOOLCHAIN_DIR="${CREATE_FSELF%/bin/linux/create-fself}"
-          test -f "$TOOLCHAIN_DIR/link.x"
-          test -x "$CREATE_FSELF"
-          echo "OO_PS4_TOOLCHAIN=$TOOLCHAIN_DIR" >> "$GITHUB_ENV"
-      - name: Build pinned GoldHEN plugin SDK
-        run: |
-          git clone https://github.com/GoldHEN/GoldHEN_Plugins_SDK.git "$RUNNER_TEMP/GoldHEN_Plugins_SDK"
-          git -C "$RUNNER_TEMP/GoldHEN_Plugins_SDK" checkout bcea3c7ef01dac6d7f9f49ebf9e90fe66d86f5f7
-          make -C "$RUNNER_TEMP/GoldHEN_Plugins_SDK" all
-          test -s "$RUNNER_TEMP/GoldHEN_Plugins_SDK/build/crtprx.o"
-          test -s "$RUNNER_TEMP/GoldHEN_Plugins_SDK/libGoldHEN_Hook.a"
-          echo "GOLDHEN_SDK=$RUNNER_TEMP/GoldHEN_Plugins_SDK" >> "$GITHUB_ENV"
-      - name: Compile and convert PRX
-        working-directory: ${{ runner.temp }}/functional_bandana
-        shell: bash
+      - name: Reassemble and validate source archive
         run: |
           set -euxo pipefail
-          python3 - <<'PY'
-          from pathlib import Path
-          p = Path("src/main.c")
-          lines = p.read_text().splitlines()
-          hits = [i for i, line in enumerate(lines) if "sys_sdk_proc_info(" in line]
-          if len(hits) != 1:
-              raise SystemExit(f"expected one proc_info call, found {len(hits)}")
-          lines.insert(0, "static unsigned char pi_aligned[256] __attribute__((aligned(16)));")
-          lines[hits[0] + 1] = "    int proc_result = sys_sdk_proc_info((struct proc_info *)pi_aligned);"
-          lines.insert(hits[0] + 2, "    return 0;")
-          p.write_text("\n".join(lines) + "\n")
-          PY
-          make clean
-          make build/main.o
-          ELF="build/functional_bandana.elf"
-          LD_LLD="$(command -v ld.lld)"
-          test -x "$LD_LLD"
-          "$LD_LLD" "$GOLDHEN_SDK/build/crtprx.o" build/main.o -o "$ELF" -m elf_x86_64 -pie --script "$OO_PS4_TOOLCHAIN/link.x" -e _init --eh-frame-hdr -L"$OO_PS4_TOOLCHAIN/lib" -L"$GOLDHEN_SDK" -lSceLibcInternal -lGoldHEN_Hook -lkernel -lSceSysmodule
-          test -s "$ELF"
-          "$OO_PS4_TOOLCHAIN/bin/linux/create-fself" -in="$ELF" --lib functional_bandana.prx
-          test -s functional_bandana.prx
-          file functional_bandana.prx
-          sha256sum functional_bandana.prx
+          cat source.bundle.part* | base64 --decode > "$RUNNER_TEMP/functional_bandana_core.zip"
+          unzip -t "$RUNNER_TEMP/functional_bandana_core.zip"
+          mkdir -p "$RUNNER_TEMP/source"
+          unzip -q "$RUNNER_TEMP/functional_bandana_core.zip" -d "$RUNNER_TEMP/source"
+          echo "=== SOURCE FILES ==="
+          find "$RUNNER_TEMP/source" -type f -print
+          echo "=== SOURCE HASHES ==="
+          find "$RUNNER_TEMP/source" -type f -print0 | sort -z | xargs -0 sha256sum
       - uses: actions/upload-artifact@v4
         with:
-          name: functional-bandana-aligned-proc-info
-          path: ${{ runner.temp }}/functional_bandana/functional_bandana.prx
+          name: source-for-static-audit
+          path: ${{ runner.temp }}/source/
           if-no-files-found: error
