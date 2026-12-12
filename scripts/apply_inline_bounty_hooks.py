@@ -134,6 +134,15 @@ static int install_inline_bounty_hook(InlineBountyHook *state,
     cursor += 14u;
     memcpy(thunk, thunk_code, cursor);
     __builtin___clear_cache((char *)thunk, (char *)thunk + cursor);
+    const int thunk_exec_result = protect_code_range(
+        (uint64_t)(uintptr_t)thunk, cursor,
+        VM_PROT_READ | VM_PROT_EXECUTE, label, "thunk-RX");
+    if (thunk_exec_result != 0) {
+        (void)sceKernelMunmap(thunk, BOUNTY_THUNK_MAP_SIZE);
+        printf("[FunctionalBandana] %s inline thunk RX protection failed (%d)\\n",
+               label, thunk_exec_result);
+        return 0;
+    }
 
     uint8_t patch[BOUNTY_PROLOGUE_SIZE];
     memset(patch, 0x90, sizeof(patch));
