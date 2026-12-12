@@ -81,7 +81,7 @@ if "#define FB_DIAGNOSTIC_READ_ONLY 0" not in source:
     raise SystemExit("functional guard was not enabled")
 if "PLAYER_INDEX_LOCAL" not in source or "PLAYER_INDEX_LOCAL" not in offsets:
     raise SystemExit("local player sentinel was not applied")
-if "ctx->args)[0] != PLAYER_INDEX_LOCAL) return;" in source:
+if "if ((uint32_t)((uint64_t *)ctx->args)[0] != PLAYER_INDEX_LOCAL) return;" in source:
     raise SystemExit("old sentinel-only filter remains")
 if "ctx->args)[0] != 0u &&" not in source:
     raise SystemExit("single-player index-zero path was not enabled")
