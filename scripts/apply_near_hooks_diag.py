@@ -52,6 +52,65 @@ r = replace_once(
     "    if (offset != stolen_size) {\n        backup->valid = 0;\n        backup->failure = 1;\n        return 0;\n    }",
     "classify instruction-span mismatch",
 )
+
+r = replace_once(
+    r,
+    "static inline size_t hde64_immediate_size(uint32_t flags) {",
+    """static inline int detour_reloc_protect_range(void *address, size_t length, int protection) {
+    const long page_size_long = getpagesize();
+    if (!address || length == 0u || page_size_long <= 0) return -1;
+    const uintptr_t page_size = (uintptr_t)page_size_long;
+    if ((page_size & (page_size - 1u)) != 0u) return -1;
+    const uintptr_t start_address = (uintptr_t)address;
+    if (start_address > UINTPTR_MAX - (uintptr_t)length) return -1;
+    const uintptr_t mask = page_size - 1u;
+    const uintptr_t page_start = start_address & ~mask;
+    const uintptr_t raw_end = start_address + (uintptr_t)length;
+    if (raw_end > UINTPTR_MAX - mask) return -1;
+    const uintptr_t page_end = (raw_end + mask) & ~mask;
+    if (page_end <= page_start) return -1;
+    return sceKernelMprotect((void *)page_start, (size_t)(page_end - page_start), protection);
+}
+
+static inline size_t hde64_immediate_size(uint32_t flags) {""",
+    "add page-aligned protection helper for relocated stubs",
+)
+r = replace_once(
+    r,
+    """    for (size_t i = 0; i < fixup_count; ++i) {
+        memcpy(stub + fixups[i].displacement_offset, &fixups[i].displacement,
+               sizeof(fixups[i].displacement));
+    }
+    __builtin___clear_cache((char *)stub, (char *)stub + stolen_size);
+    return 1;""",
+    """    if (fixup_count != 0u) {
+        if (detour_reloc_protect_range(detour->StubPtr, stolen_size, VM_PROT_ALL) < 0) {
+            backup->valid = 0;
+            backup->failure = 5;
+            return 0;
+        }
+        for (size_t i = 0; i < fixup_count; ++i) {
+            memcpy(stub + fixups[i].displacement_offset, &fixups[i].displacement,
+                   sizeof(fixups[i].displacement));
+        }
+        __builtin___clear_cache((char *)stub, (char *)stub + stolen_size);
+        if (detour_reloc_protect_range(detour->StubPtr, stolen_size,
+                                       VM_PROT_READ | VM_PROT_EXECUTE) < 0) {
+            if (detour_reloc_protect_range(detour->StubPtr, stolen_size, VM_PROT_ALL) == 0) {
+                memcpy(stub, backup->bytes, stolen_size);
+                __builtin___clear_cache((char *)stub, (char *)stub + stolen_size);
+                (void)detour_reloc_protect_range(detour->StubPtr, stolen_size,
+                                                 VM_PROT_READ | VM_PROT_EXECUTE);
+            }
+            backup->valid = 0;
+            backup->failure = 5;
+            return 0;
+        }
+    }
+    return 1;""",
+    "protect relocated RIP fixups before writing",
+)
+
 reloc_path.write_text(r, encoding="utf-8")
 
 m = main_path.read_text(encoding="utf-8")
