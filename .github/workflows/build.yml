@@ -28,6 +28,7 @@ jobs:
           python3 scripts/apply_runtime_fixes.py "$RUNNER_TEMP/functional_bandana"
           python3 scripts/apply_native_logic_fixes.py "$RUNNER_TEMP/functional_bandana"
           python3 scripts/apply_global_honor_guard.py "$RUNNER_TEMP/functional_bandana"
+          python3 scripts/apply_diagnostics.py "$RUNNER_TEMP/functional_bandana/src/main.c"
           grep -q 'OFF_DECOR_SET_INT' "$RUNNER_TEMP/functional_bandana/src/offsets.h"
           grep -q 'honor_override' "$RUNNER_TEMP/functional_bandana/src/main.c"
           grep -q 'g_proc_info_storage' "$RUNNER_TEMP/functional_bandana/src/main.c"
@@ -44,6 +45,9 @@ jobs:
           grep -q 'OFF_STAT_ID_SET_INT' "$RUNNER_TEMP/functional_bandana/src/offsets.h"
           grep -q 'write_honor_current_stat' "$RUNNER_TEMP/functional_bandana/src/main.c"
           grep -q 'refresh_honor_global_guard(wearing_mask)' "$RUNNER_TEMP/functional_bandana/src/main.c"
+          grep -q 'FB_DIAGNOSTIC_READ_ONLY 1' "$RUNNER_TEMP/functional_bandana/src/main.c"
+          grep -q '\[FB-DIAG\] mask' "$RUNNER_TEMP/functional_bandana/src/main.c"
+          grep -q 'CFLAGS += -D__USE_PRINTF__' "$RUNNER_TEMP/functional_bandana/Makefile"
           echo "PORT_DIR=$RUNNER_TEMP/functional_bandana" >> "$GITHUB_ENV"
       - name: Upload patched source for audit
         uses: actions/upload-artifact@v4
@@ -76,14 +80,14 @@ jobs:
           git clone https://github.com/GoldHEN/GoldHEN_Plugins_SDK.git "$RUNNER_TEMP/GoldHEN_Plugins_SDK"
           git -C "$RUNNER_TEMP/GoldHEN_Plugins_SDK" checkout bcea3c7ef01dac6d7f9f49ebf9e90fe66d86f5f7
           test "$(git -C "$RUNNER_TEMP/GoldHEN_Plugins_SDK" rev-parse HEAD)" = "bcea3c7ef01dac6d7f9f49ebf9e90fe66d86f5f7"
-          make -C "$RUNNER_TEMP/GoldHEN_Plugins_SDK" all
+          make -C "$RUNNER_TEMP/GoldHEN_Plugins_SDK" PRINTF=1 all
           test -s "$RUNNER_TEMP/GoldHEN_Plugins_SDK/build/crtprx.o"
           test -s "$RUNNER_TEMP/GoldHEN_Plugins_SDK/libGoldHEN_Hook.a"
           nm -g "$RUNNER_TEMP/GoldHEN_Plugins_SDK/libGoldHEN_Hook.a" | grep -q 'hde64_disasm'
           echo "GOLDHEN_SDK=$RUNNER_TEMP/GoldHEN_Plugins_SDK" >> "$GITHUB_ENV"
       - name: Compile and link PRX
         working-directory: ${{ runner.temp }}/functional_bandana
-        run: make clean all
+        run: make clean all PRINTF=1
       - name: Validate PRX output
         working-directory: ${{ runner.temp }}/functional_bandana
         run: |
