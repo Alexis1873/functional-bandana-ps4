@@ -160,7 +160,7 @@ rep(
     "use SET_BOUNTY original thunk"
 )
 
-old_install = r"""    Detour_Construct(&g_add_bounty_detour, DetourMode_x64);
+old_install = """    Detour_Construct(&g_add_bounty_detour, DetourMode_x64);
     void *add_bounty_stub = install_relocating_detour(&g_add_bounty_detour,
                                                       g_base + OFF_ADD_BOUNTY,
                                                       (void *)hk_add_bounty,
@@ -183,7 +183,7 @@ old_install = r"""    Detour_Construct(&g_add_bounty_detour, DetourMode_x64);
     } else {
         printf("[FunctionalBandana] SET_BOUNTY hook unavailable; continuing safely\\n");
     }"""
-new_install = r"""    static const uint8_t add_bounty_entry[BOUNTY_PROLOGUE_SIZE] = {
+new_install = """    static const uint8_t add_bounty_entry[BOUNTY_PROLOGUE_SIZE] = {
         0x55u, 0x48u, 0x89u, 0xE5u, 0x41u, 0x56u, 0x53u,
         0x8Au, 0x05u, 0x5Bu, 0xABu, 0xF1u, 0x06u, 0x84u, 0xC0u
     };
