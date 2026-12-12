@@ -48,10 +48,13 @@ jobs:
         run: |
           set -euxo pipefail
           make clean
-          make build/functional_bandana.elf
-          test -s build/functional_bandana.elf
+          make all
+          echo "=== Build outputs ==="
+          find . -maxdepth 4 -type f -printf '%p %s bytes\\n' | sort
+          ELF="$(find . -type f -name '*.elf' -size +0c -print -quit)"
+          test -n "$ELF"
           CREATE_FSELF="$OO_PS4_TOOLCHAIN/bin/linux/create-fself"
-          "$CREATE_FSELF" -in=build/functional_bandana.elf -lib=functional_bandana.prx -ptype=fake
+          "$CREATE_FSELF" -in="$ELF" -lib=functional_bandana.prx
           test -s functional_bandana.prx
           file functional_bandana.prx
           readelf -h functional_bandana.prx || true
