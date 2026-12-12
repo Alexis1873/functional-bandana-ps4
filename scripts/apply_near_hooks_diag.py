@@ -143,7 +143,7 @@ new_destroy = '''static void destroy_relocating_detour(Detour *detour,
                                                    VM_PROT_ALL, "detour",
                                                    "restore-original-RWX");
         if (rw_result != 0) {
-            printf("[FunctionalBandana] detour restore refused: mprotect failed (%d); mappings retained\\\\n",
+            printf("[FunctionalBandana] detour restore refused: mprotect failed (%d); mappings retained\\n",
                    rw_result);
             return;
         }
@@ -155,7 +155,7 @@ new_destroy = '''static void destroy_relocating_detour(Detour *detour,
                                                    "detour",
                                                    "restore-original-RX");
         if (rx_result != 0)
-            printf("[FunctionalBandana] detour restore warning: RX protection failed (%d)\\\\n",
+            printf("[FunctionalBandana] detour restore warning: RX protection failed (%d)\\n",
                    rx_result);
     }
     if (detour->StubPtr && detour->StubSize)
