@@ -59,25 +59,6 @@ old = '''static void *install_relocating_detour(Detour *detour, uint64_t functio
                                        void *hook, DetourRelocBackup *backup) {
     void *stub = Detour_DetourFunction(detour, function, hook);
     if (!stub) {
-        size_t decoded = 0u;
-        unsigned int instruction_count = 0u;
-        int decode_error = 0;
-        while (decoded < sizeof(detour->JumpInstructions64)) {
-            hde64s hs;
-            unsigned int length = hde64_disasm(
-                (const void *)(uintptr_t)(function + decoded), &hs);
-            if (length == 0u || (hs.flags & F_ERROR) != 0u ||
-                decoded + length > DETOUR_RELOC_BACKUP_MAX) {
-                decode_error = 1;
-                break;
-            }
-            decoded += length;
-            ++instruction_count;
-        }
-        printf("[FunctionalBandana] DIAG detour-create-failed fn=%016llX decoded=%u count=%u decode_error=%d trampoline=%p stub=%p stub_size=%zu\\n",
-               (unsigned long long)function, (unsigned int)decoded,
-               instruction_count, decode_error, detour->TrampolinePtr,
-               detour->StubPtr, detour->StubSize);
         destroy_relocating_detour(detour, backup);
         return NULL;
     }
@@ -155,6 +136,25 @@ static void *install_relocating_detour(Detour *detour, uint64_t function,
                                        void *hook, DetourRelocBackup *backup) {
     void *stub = Detour_DetourFunction(detour, function, hook);
     if (!stub) {
+        size_t decoded = 0u;
+        unsigned int instruction_count = 0u;
+        int decode_error = 0;
+        while (decoded < sizeof(detour->JumpInstructions64)) {
+            hde64s hs;
+            unsigned int length = hde64_disasm(
+                (const void *)(uintptr_t)(function + decoded), &hs);
+            if (length == 0u || (hs.flags & F_ERROR) != 0u ||
+                decoded + length > DETOUR_RELOC_BACKUP_MAX) {
+                decode_error = 1;
+                break;
+            }
+            decoded += length;
+            ++instruction_count;
+        }
+        printf("[FunctionalBandana] DIAG detour-create-failed fn=%016llX decoded=%u count=%u decode_error=%d trampoline=%p stub=%p stub_size=%zu\\n",
+               (unsigned long long)function, (unsigned int)decoded,
+               instruction_count, decode_error, detour->TrampolinePtr,
+               detour->StubPtr, detour->StubSize);
         destroy_relocating_detour(detour, backup);
         return NULL;
     }
