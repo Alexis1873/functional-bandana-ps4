@@ -1,4 +1,4 @@
-name: Build Functional Bandana PS4 proc-info call-only diagnostic PRX
+name: Build Functional Bandana PS4 SDK-version syscall diagnostic PRX
 on:
   push:
     branches: [main]
@@ -55,13 +55,13 @@ jobs:
           pos = s.find(anchor)
           if pos < 0:
               raise SystemExit("plugin_init function not found")
-          probe = "    int proc_result = sys_sdk_proc_info(&pi);"
+          probe = "    int proc_result = sys_sdk_version();"
           if s.count(probe) != 1:
-              raise SystemExit("expected exactly one proc_info call")
+              raise SystemExit("expected exactly one proc_info probe site")
           s = s.replace(probe, probe + chr(10) + "    return 0;", 1)
           p.write_text(s)
           PY
-          echo "=== ULTRA-MINIMAL PLUGIN-INIT DIAGNOSTIC SOURCE ==="
+          echo "=== SDK VERSION SYSCALL DIAGNOSTIC SOURCE ==="
           grep -n -A8 "plugin_load" src/main.c
           echo "=== SOURCE MAIN.C ==="
           sed -n "1,320p" src/main.c
@@ -91,6 +91,6 @@ jobs:
           sha256sum functional_bandana.prx
       - uses: actions/upload-artifact@v4
         with:
-          name: functional-bandana-proc-info-call-only
+          name: functional-bandana-sdk-version-syscall
           path: ${{ runner.temp }}/functional_bandana/functional_bandana.prx
           if-no-files-found: error
