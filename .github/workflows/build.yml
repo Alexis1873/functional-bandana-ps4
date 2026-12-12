@@ -48,7 +48,7 @@ jobs:
         run: |
           set -euxo pipefail
           make clean
-          make build/functional_bandana.elf
+          make -o functional_bandana.prx all
           ELF="build/functional_bandana.elf"
           test -s "$ELF"
           CREATE_FSELF="$OO_PS4_TOOLCHAIN/bin/linux/create-fself"
