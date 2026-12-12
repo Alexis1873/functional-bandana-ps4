@@ -61,7 +61,9 @@ jobs:
           make clean
           make build/main.o
           ELF="build/functional_bandana.elf"
-          "$OO_PS4_TOOLCHAIN/bin/linux/ld.lld" "$GOLDHEN_SDK/build/crtprx.o" build/main.o -o "$ELF" -m elf_x86_64 -pie --script "$OO_PS4_TOOLCHAIN/link.x" -e _init --eh-frame-hdr -L"$OO_PS4_TOOLCHAIN/lib" -L"$GOLDHEN_SDK" -lSceLibcInternal -lGoldHEN_Hook -lkernel -lSceSysmodule
+          LD_LLD="$(command -v ld.lld)"
+          test -x "$LD_LLD"
+          "$LD_LLD" "$GOLDHEN_SDK/build/crtprx.o" build/main.o -o "$ELF" -m elf_x86_64 -pie --script "$OO_PS4_TOOLCHAIN/link.x" -e _init --eh-frame-hdr -L"$OO_PS4_TOOLCHAIN/lib" -L"$GOLDHEN_SDK" -lSceLibcInternal -lGoldHEN_Hook -lkernel -lSceSysmodule
           test -s "$ELF"
           "$OO_PS4_TOOLCHAIN/bin/linux/create-fself" -in="$ELF" --lib functional_bandana.prx
           test -s functional_bandana.prx
