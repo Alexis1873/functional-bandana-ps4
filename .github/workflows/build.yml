@@ -52,7 +52,7 @@ jobs:
           grep -q 'FB_DIAGNOSTIC_READ_ONLY 0' "$RUNNER_TEMP/functional_bandana/src/main.c"
           grep -q 'PLAYER_INDEX_LOCAL' "$RUNNER_TEMP/functional_bandana/src/main.c"
           grep -Fq '#define PLAYER_INDEX_LOCAL 0xFFu' "$RUNNER_TEMP/functional_bandana/src/offsets.h"
-          grep -Fq 'args\[1\] = { PLAYER_INDEX_LOCAL }' "$RUNNER_TEMP/functional_bandana/src/main.c"
+          grep -Fq 'args[1] = { PLAYER_INDEX_LOCAL }' "$RUNNER_TEMP/functional_bandana/src/main.c"
           grep -Fq 'ctx->args)[0] != PLAYER_INDEX_LOCAL' "$RUNNER_TEMP/functional_bandana/src/main.c"
           grep -q '\[FB-DIAG\] mask' "$RUNNER_TEMP/functional_bandana/src/main.c"
           grep -q 'CFLAGS += -D__USE_PRINTF__' "$RUNNER_TEMP/functional_bandana/Makefile"
