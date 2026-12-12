@@ -55,9 +55,10 @@ jobs:
           pos = s.find(anchor)
           if pos < 0:
               raise SystemExit("plugin_init function not found")
-          body_start = pos + len(anchor)
-          insertion = chr(10) + "    struct proc_info pi = {0};" + chr(10) + "    int proc_result = sys_sdk_proc_info(&pi);" + chr(10) + '    printf("[FunctionalBandana] PROC_INFO_ONLY result=%d\\n", proc_result);' + chr(10) + "    return 0;" + chr(10)
-          s = s[:body_start] + insertion + s[body_start:]
+          probe = "    int proc_result = sys_sdk_proc_info(&pi);"
+          if s.count(probe) != 1:
+              raise SystemExit("expected exactly one proc_info call")
+          s = s.replace(probe, probe + chr(10) + '    printf("[FunctionalBandana] PROC_INFO_ONLY result=%d\\n", proc_result);' + chr(10) + "    return 0;", 1)
           p.write_text(s)
           PY
           echo "=== ULTRA-MINIMAL PLUGIN-INIT DIAGNOSTIC SOURCE ==="
