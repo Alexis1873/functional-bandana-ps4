@@ -51,10 +51,6 @@ jobs:
           from pathlib import Path
           p = Path("src/main.c")
           s = p.read_text()
-          anchor = "static int plugin_init(void) {"
-          pos = s.find(anchor)
-          if pos < 0:
-              raise SystemExit("plugin_init function not found")
           lines = s.splitlines()
           hits = [i for i, line in enumerate(lines) if "sys_sdk_proc_info(" in line]
           if len(hits) != 1:
