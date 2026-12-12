@@ -112,5 +112,10 @@ replace_once(
     "    g_honor_guard_value = 0;\n",
 )
 
+replace_once(
+    "    if (ped != g_last_scanned_ped) {\n        g_last_scanned_ped = ped;",
+    "    if (ped != g_last_scanned_ped) {\n        g_honor_guard_active = 0;\n        g_last_scanned_ped = ped;",
+)
+
 path.write_text(source, encoding="utf-8")
 print(f"Applied honor guard to {path}")
