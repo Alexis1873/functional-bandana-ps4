@@ -49,6 +49,10 @@ jobs:
           set -euxo pipefail
           echo "=== SOURCE MAIN.C ==="
           sed -n "1,320p" src/main.c
+          echo "=== PLUGIN LOAD / SHUTDOWN ==="
+          grep -n -A180 -B20 -E "plugin_load|plugin_shutdown|module_start|module_stop" src/main.c
+          echo "=== DETOUR RELOCATION IMPLEMENTATION ==="
+          sed -n "1,260p" src/detour_reloc.h
           echo "=== SOURCE HASH ==="
           sha256sum src/main.c
           make clean
