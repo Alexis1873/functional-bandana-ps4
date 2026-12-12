@@ -156,7 +156,7 @@ static int install_inline_bounty_hook(InlineBountyHook *state,
     __builtin___clear_cache((char *)(uintptr_t)function,
                             (char *)(uintptr_t)(function + sizeof(patch)));
     const int exec_result = protect_code_range(
-        function, BOUNTY_PROLOGUE_SIZE, VM_PROT_READ | VM_PROT_EXEC,
+        function, BOUNTY_PROLOGUE_SIZE, VM_PROT_READ | VM_PROT_EXECUTE,
         label, "restore-RX");
     if (exec_result != 0)
         printf("[FunctionalBandana] %s inline hook warning: RX protection restore failed (%d)\n",
@@ -182,7 +182,7 @@ static int remove_inline_bounty_hook(InlineBountyHook *state,
     __builtin___clear_cache((char *)(uintptr_t)state->function,
                             (char *)(uintptr_t)(state->function + BOUNTY_PROLOGUE_SIZE));
     const int exec_result = protect_code_range(
-        state->function, BOUNTY_PROLOGUE_SIZE, VM_PROT_READ | VM_PROT_EXEC,
+        state->function, BOUNTY_PROLOGUE_SIZE, VM_PROT_READ | VM_PROT_EXECUTE,
         label, "restore-original-RX");
     if (exec_result != 0)
         printf("[FunctionalBandana] %s restore warning: RX protection restore failed (%d)\n",
