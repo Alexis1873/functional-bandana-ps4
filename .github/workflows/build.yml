@@ -21,14 +21,12 @@ jobs:
           patch -p1 -d "$RUNNER_TEMP/functional_bandana" < patches/audit27-main.patch
           patch --dry-run -p1 -d "$RUNNER_TEMP/functional_bandana" < patches/audit27-fself.patch
           patch -p1 -d "$RUNNER_TEMP/functional_bandana" < patches/audit27-fself.patch
+          patch --dry-run -p1 -d "$RUNNER_TEMP/functional_bandana" < patches/audit28-honor-decor.patch
+          patch -p1 -d "$RUNNER_TEMP/functional_bandana" < patches/audit28-honor-decor.patch
+          grep -q 'OFF_DECOR_SET_INT' "$RUNNER_TEMP/functional_bandana/src/offsets.h"
+          grep -q 'honor_override' "$RUNNER_TEMP/functional_bandana/src/main.c"
           grep -q 'g_proc_info_storage' "$RUNNER_TEMP/functional_bandana/src/main.c"
           echo "PORT_DIR=$RUNNER_TEMP/functional_bandana" >> "$GITHUB_ENV"
-      - name: Preserve reviewed source snapshot for audit
-        uses: actions/upload-artifact@v4
-        with:
-          name: functional-bandana-source-audit
-          path: ${{ runner.temp }}/functional_bandana/
-          if-no-files-found: error
       - name: Install build dependencies
         run: sudo apt-get update && sudo apt-get install -y clang lld llvm make curl unzip patch
       - name: Install pinned OpenOrbis toolchain
