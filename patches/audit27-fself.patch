@@ -1,0 +1,8 @@
+--- a/Makefile
++++ b/Makefile
+@@ -80,7 +80,7 @@
+ $(TARGET): check-build-env $(OBJS)
+ 	$(LD) $(CRTPRX) $(OBJS) -o $(INTDIR)/functional_bandana.elf $(LDFLAGS)
+-	$(TOOLCHAIN)/bin/$(CDIR)/create-fself -in=$(INTDIR)/functional_bandana.elf -out=$(TARGET) --lib=$(TARGET) --paid 0x3800000000000011
++	$(TOOLCHAIN)/bin/$(CDIR)/create-fself -in=$(INTDIR)/functional_bandana.elf --lib $(TARGET)
+ 	@test -s $(TARGET) || (echo "create-fself did not produce $(TARGET)"; exit 1)
